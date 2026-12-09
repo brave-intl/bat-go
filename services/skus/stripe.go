@@ -2,12 +2,14 @@ package skus
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 
 	uuid "github.com/satori/go.uuid"
-	"github.com/stripe/stripe-go/v72"
+	"github.com/stripe/stripe-go/v87"
 
 	"github.com/brave-intl/bat-go/services/skus/model"
+	v72 "github.com/brave-intl/bat-go/services/skus/xstripe/v72"
 )
 
 const (
@@ -36,7 +38,15 @@ func parseStripeNotification(raw *stripe.Event) (*stripeNotification, error) {
 
 	switch raw.Type {
 	case "invoice.paid", "invoice.payment_failed":
-		val, err := parseStripeEventData[stripe.Invoice](raw.Data.Raw)
+		var val *stripe.Invoice
+		var err error
+
+		if isLegacyAPIVersion(raw.APIVersion) {
+			val, err = v72.Invoice(raw.Data.Raw)
+		} else {
+			val, err = parseStripeEventData[stripe.Invoice](raw.Data.Raw)
+		}
+
 		if err != nil {
 			return nil, err
 		}
@@ -131,7 +141,7 @@ func (x *stripeNotification) isGuestCheckoutSession() bool {
 }
 
 func (x *stripeNotification) ntfType() string {
-	return x.raw.Type
+	return string(x.raw.Type)
 }
 
 func (x *stripeNotification) ntfSubType() string {
@@ -178,11 +188,11 @@ func (x *stripeNotification) effect() string {
 func (x *stripeNotification) subID() (string, error) {
 	switch {
 	case x.invoice != nil:
-		if x.invoice.Subscription == nil {
+		if x.invoice.Parent == nil || x.invoice.Parent.SubscriptionDetails == nil || x.invoice.Parent.SubscriptionDetails.Subscription == nil {
 			return "", errStripeNoInvoiceSub
 		}
 
-		return x.invoice.Subscription.ID, nil
+		return x.invoice.Parent.SubscriptionDetails.Subscription.ID, nil
 
 	case x.sub != nil:
 		return x.sub.ID, nil
@@ -190,6 +200,19 @@ func (x *stripeNotification) subID() (string, error) {
 	default:
 		return "", errStripeUnsupportedEvent
 	}
+}
+
+// isLegacyAPIVersion reports whether eventAPIVersion belongs to a different
+// release train than the one stripe-go v87 is pinned to (stripe.APIVersion).
+// Stripe webhook endpoints are pinned to a specific API version at creation
+// time, so events delivered by an endpoint predating the release-train
+// versioning scheme (e.g. "2022-11-15") need to be parsed using the matching
+// legacy struct shape instead of the current one.
+func isLegacyAPIVersion(eventAPIVersion string) bool {
+	cur := strings.SplitN(stripe.APIVersion, ".", 2)
+	evt := strings.SplitN(eventAPIVersion, ".", 2)
+
+	return !(len(cur) == 2 && len(evt) == 2 && cur[1] == evt[1])
 }
 
 func (x *stripeNotification) orderID() (uuid.UUID, error) {
@@ -225,20 +248,6 @@ func (x *stripeNotification) orderID() (uuid.UUID, error) {
 	default:
 		return uuid.Nil, errStripeUnsupportedEvent
 	}
-}
-
-func (x *stripeNotification) payIntentInv() (*stripe.Invoice, error) {
-	if x.paymentIntent == nil {
-		return nil, errStripeUnsupportedEvent
-	}
-
-	// Stripe does not always set invoice on the payment intent for invoice-driven
-	// payments; the charge still carries the reference.
-	if x.paymentIntent.Invoice == nil && x.paymentIntent.Charges != nil && len(x.paymentIntent.Charges.Data) > 0 {
-		return x.paymentIntent.Charges.Data[0].Invoice, nil
-	}
-
-	return x.paymentIntent.Invoice, nil
 }
 
 func (x *stripeNotification) paymentID() (string, error) {
