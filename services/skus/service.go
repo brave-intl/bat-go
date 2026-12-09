@@ -21,9 +21,9 @@ import (
 	uuid "github.com/satori/go.uuid"
 	"github.com/segmentio/kafka-go"
 	"github.com/shopspring/decimal"
-	"github.com/stripe/stripe-go/v72"
-	"github.com/stripe/stripe-go/v72/client"
-	"github.com/stripe/stripe-go/v72/sub"
+	"github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/client"
+	"github.com/stripe/stripe-go/v87/subscription"
 	"google.golang.org/api/idtoken"
 	"google.golang.org/api/option"
 
@@ -728,8 +728,12 @@ func (s *Service) updateOrderStripeSession(ctx context.Context, dbi sqlx.ExtCont
 			return err
 		}
 
-		expt := time.Unix(sub.CurrentPeriodEnd, 0).UTC()
-		paidt := time.Unix(sub.CurrentPeriodStart, 0).UTC()
+		if sub.Items == nil || len(sub.Items.Data) == 0 {
+			return model.ErrStripeSubItemsMissing
+		}
+
+		expt := time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0).UTC()
+		paidt := time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0).UTC()
 
 		return s.renewOrderStripe(ctx, dbi, ord, sub.ID, expt, paidt)
 	}
@@ -859,7 +863,7 @@ func (s *Service) CancelOrderLegacy(orderID uuid.UUID) error {
 	subID, ok := ord.StripeSubID()
 	if ok && subID != "" {
 		// Cancel the stripe subscription.
-		if _, err := sub.Cancel(subID, nil); err != nil {
+		if _, err := subscription.Cancel(subID, nil); err != nil {
 			// Error out if it's not 404.
 			if !isErrStripeNotFound(err) {
 				return fmt.Errorf("failed to cancel stripe subscription: %w", err)
@@ -880,10 +884,10 @@ func (s *Service) CancelOrderLegacy(orderID uuid.UUID) error {
 
 	ctx := context.TODO()
 
-	iter := sub.Search(params)
+	iter := subscription.Search(params)
 	for iter.Next() {
 		sb := iter.Subscription()
-		if _, err := sub.Cancel(sb.ID, nil); err != nil {
+		if _, err := subscription.Cancel(sb.ID, nil); err != nil {
 			// It seems that already canceled subscriptions might return 404.
 			if isErrStripeNotFound(err) {
 				continue
@@ -2231,16 +2235,12 @@ func (s *Service) processStripeNotificationTx(ctx context.Context, dbi sqlx.ExtC
 		return s.recordPayFailureStripe(ctx, dbi, ord, subID)
 
 	case ntf.shouldActivatePL():
-		// We receive payment_intent.succeeded events for both subscriptions and one-off payments.
-		// Subscriptions are handled using a different event. In order to skip subscriptions
-		// generated payment_intent.succeeded events we can check for the existence of an invoice.
-		// If an invoice exists then we can assume it is a subscription and skip the event.
-		inv, err := ntf.payIntentInv()
-		if err != nil {
-			return err
-		}
-
-		if inv != nil {
+		// We receive payment_intent.succeeded events for both subscriptions and one-off
+		// payments. Subscriptions are handled using a different event. To skip
+		// subscription-generated payment_intent.succeeded events, check whether the
+		// payment intent carries metadata — one-off payments created by skus always
+		// set orderID in metadata; subscription-driven intents created by Stripe do not.
+		if len(ntf.paymentIntent.Metadata) == 0 {
 			return nil
 		}
 
@@ -3537,13 +3537,13 @@ type createStripeSessionRequest struct {
 
 func createStripeSession(ctx context.Context, cl stripeClient, req createStripeSessionRequest, slv xstripe.LocaleValidator) (string, error) {
 	params := &stripe.CheckoutSessionParams{
-		PaymentMethodTypes: []*string{ptrTo("card")},
-		Mode:               ptrTo(req.csMode),
-		SuccessURL:         &req.successURL,
-		CancelURL:          &req.cancelURL,
-		ClientReferenceID:  &req.orderID,
-		LineItems:          req.items,
-		Discounts:          req.discounts,
+		AllowedPaymentMethodTypes: []*string{ptrTo("card")},
+		Mode:                      ptrTo(req.csMode),
+		SuccessURL:                &req.successURL,
+		CancelURL:                 &req.cancelURL,
+		ClientReferenceID:         &req.orderID,
+		LineItems:                 req.items,
+		Discounts:                 req.discounts,
 	}
 
 	if slv.IsLocaleSupported(req.Locale) {
