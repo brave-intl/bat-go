@@ -180,6 +180,11 @@ func init() {
 		Bind("stripe-webhook-secret").
 		Env("STRIPE_WEBHOOK_SECRET")
 
+	flagBuilder.Flag().String("stripe-webhook-secret-v87", "",
+		"the stripe webhook secret for the v87 endpoint").
+		Bind("stripe-webhook-secret-v87").
+		Env("STRIPE_WEBHOOK_SECRET_V87")
+
 	flagBuilder.Flag().String("stripe-secret", "",
 		"the stripe secret").
 		Bind("stripe-secret").
@@ -613,6 +618,7 @@ func GrantServer(
 	// stripe variables
 	ctx = context.WithValue(ctx, appctx.StripeEnabledCTXKey, viper.GetBool("stripe-enabled"))
 	ctx = context.WithValue(ctx, appctx.StripeWebhookSecretCTXKey, viper.GetString("stripe-webhook-secret"))
+	ctx = context.WithValue(ctx, appctx.StripeWebhookSecretV87CTXKey, viper.GetString("stripe-webhook-secret-v87"))
 	ctx = context.WithValue(ctx, appctx.StripeSecretCTXKey, viper.GetString("stripe-secret"))
 
 	// require country present from uphold txs

@@ -21,7 +21,7 @@ import (
 	"github.com/shopspring/decimal"
 	should "github.com/stretchr/testify/assert"
 	must "github.com/stretchr/testify/require"
-	"github.com/stripe/stripe-go/v72"
+	"github.com/stripe/stripe-go/v87"
 	"google.golang.org/api/androidpublisher/v3"
 
 	"github.com/brave-intl/bat-go/libs/clients/cbr"
@@ -2307,8 +2307,12 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.paid"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines:        &stripe.InvoiceLineList{},
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{},
 					},
 				},
 				ordRepo: &repository.MockOrder{},
@@ -2323,9 +2327,13 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.paid"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines: &stripe.InvoiceLineList{
-							Data: []*stripe.InvoiceLine{
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{
+							Data: []*stripe.InvoiceLineItem{
 								{
 									Metadata: map[string]string{
 										"orderID": "facade00-0000-4000-a000-000000000000",
@@ -2351,9 +2359,13 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.paid"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines: &stripe.InvoiceLineList{
-							Data: []*stripe.InvoiceLine{
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{
+							Data: []*stripe.InvoiceLineItem{
 								{
 									Metadata: map[string]string{
 										"orderID": "facade00-0000-4000-a000-000000000000",
@@ -2384,9 +2396,13 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.paid"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines: &stripe.InvoiceLineList{
-							Data: []*stripe.InvoiceLine{
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{
+							Data: []*stripe.InvoiceLineItem{
 								{
 									Metadata: map[string]string{
 										"orderID": "facade00-0000-4000-a000-000000000000",
@@ -2426,9 +2442,13 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.paid"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines: &stripe.InvoiceLineList{
-							Data: []*stripe.InvoiceLine{
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{
+							Data: []*stripe.InvoiceLineItem{
 								{
 									Metadata: map[string]string{
 										"orderID": "facade00-0000-4000-a000-000000000000",
@@ -2467,9 +2487,13 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.paid"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines: &stripe.InvoiceLineList{
-							Data: []*stripe.InvoiceLine{
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{
+							Data: []*stripe.InvoiceLineItem{
 								{
 									Metadata: map[string]string{
 										"orderID": "facade00-0000-4000-a000-000000000000",
@@ -2512,9 +2536,13 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.paid"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines: &stripe.InvoiceLineList{
-							Data: []*stripe.InvoiceLine{
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{
+							Data: []*stripe.InvoiceLineItem{
 								{
 									Metadata: map[string]string{
 										"orderID": "facade00-0000-4000-a000-000000000000",
@@ -2723,8 +2751,12 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.payment_failed"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines:        &stripe.InvoiceLineList{},
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{},
 					},
 				},
 				ordRepo: &repository.MockOrder{},
@@ -2739,9 +2771,13 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.payment_failed"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines: &stripe.InvoiceLineList{
-							Data: []*stripe.InvoiceLine{
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{
+							Data: []*stripe.InvoiceLineItem{
 								{
 									Metadata: map[string]string{
 										"orderID": "facade00-0000-4000-a000-000000000000",
@@ -2767,9 +2803,13 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.payment_failed"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines: &stripe.InvoiceLineList{
-							Data: []*stripe.InvoiceLine{
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{
+							Data: []*stripe.InvoiceLineItem{
 								{
 									Metadata: map[string]string{
 										"orderID": "facade00-0000-4000-a000-000000000000",
@@ -2806,9 +2846,13 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 				ntf: &stripeNotification{
 					raw: &stripe.Event{Type: "invoice.payment_failed"},
 					invoice: &stripe.Invoice{
-						Subscription: &stripe.Subscription{ID: "sub_id"},
-						Lines: &stripe.InvoiceLineList{
-							Data: []*stripe.InvoiceLine{
+						Parent: &stripe.InvoiceParent{
+							SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+								Subscription: &stripe.Subscription{ID: "sub_id"},
+							},
+						},
+						Lines: &stripe.InvoiceLineItemList{
+							Data: []*stripe.InvoiceLineItem{
 								{
 									Metadata: map[string]string{
 										"orderID": "facade00-0000-4000-a000-000000000000",
@@ -2847,13 +2891,11 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 		},
 
 		{
-			name: "activate_perpetual_license_has_invoice",
+			name: "activate_perpetual_license_no_metadata",
 			given: tcGiven{
 				ntf: &stripeNotification{
-					raw: &stripe.Event{Type: "payment_intent.succeeded"},
-					paymentIntent: &stripe.PaymentIntent{
-						Invoice: &stripe.Invoice{},
-					},
+					raw:           &stripe.Event{Type: "payment_intent.succeeded"},
+					paymentIntent: &stripe.PaymentIntent{},
 				},
 			},
 		},
@@ -2862,8 +2904,10 @@ func TestService_processStripeNotificationTx(t *testing.T) {
 			name: "activate_perpetual_license_order_id_error",
 			given: tcGiven{
 				ntf: &stripeNotification{
-					raw:           &stripe.Event{Type: "payment_intent.succeeded"},
-					paymentIntent: &stripe.PaymentIntent{},
+					raw: &stripe.Event{Type: "payment_intent.succeeded"},
+					paymentIntent: &stripe.PaymentIntent{
+						Metadata: map[string]string{"foo": "bar"},
+					},
 				},
 			},
 			exp: errStripeOrderIDMissing,
@@ -3686,6 +3730,135 @@ func TestService_updateOrderStripeSession(t *testing.T) {
 		},
 
 		{
+			name: "error_handle_paid_sub_items_nil",
+			given: tcGiven{
+				ordRepo: &repository.MockOrder{
+					FnGetExpiredStripeCheckoutSessionID: func(ctx context.Context, dbi sqlx.QueryerContext, orderID uuid.UUID) (string, error) {
+						return "cs_test_id_old", nil
+					},
+				},
+				payRepo: &repository.MockOrderPayHistory{},
+				cl: &xstripe.MockClient{
+					FnSession: func(ctx context.Context, id string, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
+						if id == "cs_test_id_old" {
+							result := &stripe.CheckoutSession{
+								ID:         id,
+								Customer:   &stripe.Customer{Email: "you@example.com"},
+								SuccessURL: "https://example.com/success",
+								CancelURL:  "https://example.com/cancel",
+							}
+
+							return result, nil
+						}
+
+						if id == "cs_test_id" {
+							result := &stripe.CheckoutSession{
+								ID:                 "cs_test_id",
+								PaymentStatus:      stripe.CheckoutSessionPaymentStatusPaid,
+								PaymentMethodTypes: []string{"card"},
+								Mode:               stripe.CheckoutSessionModeSubscription,
+								SuccessURL:         "https://example.com/success",
+								CancelURL:          "https://example.com/cancel",
+								ClientReferenceID:  "facade00-0000-4000-a000-000000000000",
+								Subscription: &stripe.Subscription{
+									ID: "sub_id",
+									Metadata: map[string]string{
+										"orderID": "facade00-0000-4000-a000-000000000000",
+									},
+								},
+								AllowPromotionCodes: true,
+							}
+
+							return result, nil
+						}
+
+						return nil, model.Error("unexpected")
+					},
+					FnSubscription: func(ctx context.Context, id string, params *stripe.SubscriptionParams) (*stripe.Subscription, error) {
+						if id == "sub_id" {
+							return &stripe.Subscription{ID: id}, nil
+						}
+
+						return nil, model.Error("unexpected")
+					},
+				},
+				ord: &model.Order{
+					ID: uuid.Must(uuid.FromString("facade00-0000-4000-a000-000000000000")),
+					Metadata: datastore.Metadata{
+						"stripeCheckoutSessionId": "cs_test_id_old",
+					},
+				},
+			},
+			exp: model.ErrStripeSubItemsMissing,
+		},
+
+		{
+			name: "error_handle_paid_sub_items_empty",
+			given: tcGiven{
+				ordRepo: &repository.MockOrder{
+					FnGetExpiredStripeCheckoutSessionID: func(ctx context.Context, dbi sqlx.QueryerContext, orderID uuid.UUID) (string, error) {
+						return "cs_test_id_old", nil
+					},
+				},
+				payRepo: &repository.MockOrderPayHistory{},
+				cl: &xstripe.MockClient{
+					FnSession: func(ctx context.Context, id string, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
+						if id == "cs_test_id_old" {
+							result := &stripe.CheckoutSession{
+								ID:         id,
+								Customer:   &stripe.Customer{Email: "you@example.com"},
+								SuccessURL: "https://example.com/success",
+								CancelURL:  "https://example.com/cancel",
+							}
+
+							return result, nil
+						}
+
+						if id == "cs_test_id" {
+							result := &stripe.CheckoutSession{
+								ID:                 "cs_test_id",
+								PaymentStatus:      stripe.CheckoutSessionPaymentStatusPaid,
+								PaymentMethodTypes: []string{"card"},
+								Mode:               stripe.CheckoutSessionModeSubscription,
+								SuccessURL:         "https://example.com/success",
+								CancelURL:          "https://example.com/cancel",
+								ClientReferenceID:  "facade00-0000-4000-a000-000000000000",
+								Subscription: &stripe.Subscription{
+									ID: "sub_id",
+									Metadata: map[string]string{
+										"orderID": "facade00-0000-4000-a000-000000000000",
+									},
+								},
+								AllowPromotionCodes: true,
+							}
+
+							return result, nil
+						}
+
+						return nil, model.Error("unexpected")
+					},
+					FnSubscription: func(ctx context.Context, id string, params *stripe.SubscriptionParams) (*stripe.Subscription, error) {
+						if id == "sub_id" {
+							return &stripe.Subscription{
+								ID:    id,
+								Items: &stripe.SubscriptionItemList{Data: []*stripe.SubscriptionItem{}},
+							}, nil
+						}
+
+						return nil, model.Error("unexpected")
+					},
+				},
+				ord: &model.Order{
+					ID: uuid.Must(uuid.FromString("facade00-0000-4000-a000-000000000000")),
+					Metadata: datastore.Metadata{
+						"stripeCheckoutSessionId": "cs_test_id_old",
+					},
+				},
+			},
+			exp: model.ErrStripeSubItemsMissing,
+		},
+
+		{
 			name: "success_handle_paid_new_session",
 			given: tcGiven{
 				ordRepo: &repository.MockOrder{
@@ -3749,9 +3922,15 @@ func TestService_updateOrderStripeSession(t *testing.T) {
 					FnSubscription: func(ctx context.Context, id string, params *stripe.SubscriptionParams) (*stripe.Subscription, error) {
 						if id == "sub_id" {
 							result := &stripe.Subscription{
-								ID:                 id,
-								CurrentPeriodEnd:   1722470400,
-								CurrentPeriodStart: 1719792000,
+								ID: id,
+								Items: &stripe.SubscriptionItemList{
+									Data: []*stripe.SubscriptionItem{
+										{
+											CurrentPeriodEnd:   1722470400,
+											CurrentPeriodStart: 1719792000,
+										},
+									},
+								},
 							}
 
 							return result, nil
@@ -3822,9 +4001,15 @@ func TestService_updateOrderStripeSession(t *testing.T) {
 					FnSubscription: func(ctx context.Context, id string, params *stripe.SubscriptionParams) (*stripe.Subscription, error) {
 						if id == "sub_id" {
 							result := &stripe.Subscription{
-								ID:                 id,
-								CurrentPeriodEnd:   1722470400,
-								CurrentPeriodStart: 1719792000,
+								ID: id,
+								Items: &stripe.SubscriptionItemList{
+									Data: []*stripe.SubscriptionItem{
+										{
+											CurrentPeriodEnd:   1722470400,
+											CurrentPeriodStart: 1719792000,
+										},
+									},
+								},
 							}
 
 							return result, nil
@@ -5161,7 +5346,7 @@ func TestCreateStripeSession(t *testing.T) {
 							return nil, model.Error("unexpected_discount_val")
 						}
 
-						if val, ok := params.SubscriptionData.Params.Metadata["key_01"]; !ok || val != "val_01" {
+						if val, ok := params.SubscriptionData.Metadata["key_01"]; !ok || val != "val_01" {
 							return nil, model.Error("unexpected_metadata_val")
 						}
 
