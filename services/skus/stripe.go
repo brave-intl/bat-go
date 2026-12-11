@@ -202,12 +202,6 @@ func (x *stripeNotification) subID() (string, error) {
 	}
 }
 
-// isLegacyAPIVersion reports whether eventAPIVersion belongs to a different
-// release train than the one stripe-go v87 is pinned to (stripe.APIVersion).
-// Stripe webhook endpoints are pinned to a specific API version at creation
-// time, so events delivered by an endpoint predating the release-train
-// versioning scheme (e.g. "2022-11-15") need to be parsed using the matching
-// legacy struct shape instead of the current one.
 func isLegacyAPIVersion(eventAPIVersion string) bool {
 	cur := strings.SplitN(stripe.APIVersion, ".", 2)
 	evt := strings.SplitN(eventAPIVersion, ".", 2)
