@@ -25,4 +25,4 @@ jobs:
       run: echo "GITHUB_REF_OVERRIDE=refs/heads/dev" >> $GITHUB_ENV
       if: ${{ github.ref == 'refs/heads/master' }}
     - name: Generalized Deployments
-      uses: brave-intl/general-docker-build-pipeline-action@561b579abfb43a2cd0343e68cec85336b90c95d4 # v1.0.40
+      uses: brave-intl/general-docker-build-pipeline-action@1f639298fffbc8acd9b12dfb080800f94c4d1c64 # v1.0.48
