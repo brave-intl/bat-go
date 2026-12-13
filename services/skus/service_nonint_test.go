@@ -4216,7 +4216,6 @@ func TestService_renewOrderStripe(t *testing.T) {
 			name: "success_canceled_order_not_set_to_paid",
 			given: tcGiven{
 				ordRepo: &repository.MockOrder{
-					// A canceled order must not transition back to paid.
 					FnSetStatus: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, status string) error {
 						return model.Error("unexpected")
 					},
