@@ -33,13 +33,14 @@ const (
 	ErrInvalidOrderMetadataType               Error = "model: order: invalid metadata type"
 	ErrInvalidUUID                            Error = "model: invalid uuid"
 
-	ErrNumPerIntervalNotSet  Error = "model: invalid order: numPerInterval must be set"
-	ErrNumIntervalsNotSet    Error = "model: invalid order: numIntervals must be set"
-	ErrInvalidNumPerInterval Error = "model: invalid order: invalid numPerInterval"
-	ErrInvalidNumIntervals   Error = "model: invalid order: invalid numIntervals"
-	ErrInvalidMobileProduct  Error = "model: invalid mobile product"
-	ErrNoMatchOrderReceipt   Error = "model: order_id does not match receipt order"
-	ErrOrderExistsForReceipt Error = "model: order already exists for receipt"
+	ErrNumPerIntervalNotSet          Error = "model: invalid order: numPerInterval must be set"
+	ErrNumIntervalsNotSet            Error = "model: invalid order: numIntervals must be set"
+	ErrInvalidNumPerInterval         Error = "model: invalid order: invalid numPerInterval"
+	ErrInvalidNumIntervals           Error = "model: invalid order: invalid numIntervals"
+	ErrInvalidMobileProduct          Error = "model: invalid mobile product"
+	ErrNoMatchOrderReceipt           Error = "model: order_id does not match receipt order"
+	ErrOrderExistsForReceipt         Error = "model: order already exists for receipt"
+	ErrOrderExistsForCheckoutSession Error = "model: order already exists for checkout session"
 
 	// The text of the following errors is preserved as is, in case anything depends on them.
 	ErrInvalidSKU              Error = "Invalid SKU Token provided in request"
@@ -73,6 +74,7 @@ const (
 	errInvalidNumConversion Error = "model: invalid numeric conversion"
 
 	ErrStripePaymentIntentMissing Error = "model: stripe payment intent id missing"
+	ErrStripeSubItemsMissing      Error = "model: stripe subscription items missing"
 
 	ErrPaymentIntentIDRequired Error = "model: payment_intent_id is required for one-off orders"
 	ErrSubscriptionIDRequired  Error = "model: subscription_id is required for subscription orders"
@@ -186,6 +188,10 @@ func (o *Order) IsPaidAt(now time.Time) bool {
 	default:
 		return false
 	}
+}
+
+func (o *Order) IsCanceled() bool {
+	return o.Status == OrderStatusCanceled
 }
 
 func (o *Order) GetTrialDays() int64 {

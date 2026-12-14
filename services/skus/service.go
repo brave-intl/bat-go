@@ -21,9 +21,9 @@ import (
 	uuid "github.com/satori/go.uuid"
 	"github.com/segmentio/kafka-go"
 	"github.com/shopspring/decimal"
-	"github.com/stripe/stripe-go/v72"
-	"github.com/stripe/stripe-go/v72/client"
-	"github.com/stripe/stripe-go/v72/sub"
+	"github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/client"
+	"github.com/stripe/stripe-go/v87/subscription"
 	"google.golang.org/api/idtoken"
 	"google.golang.org/api/option"
 
@@ -94,6 +94,7 @@ type orderStoreSvc interface {
 	Create(ctx context.Context, dbi sqlx.QueryerContext, oreq *model.OrderNew) (*model.Order, error)
 	Get(ctx context.Context, dbi sqlx.QueryerContext, id uuid.UUID) (*model.Order, error)
 	GetByExternalID(ctx context.Context, dbi sqlx.QueryerContext, extID string) (*model.Order, error)
+	GetByCheckoutSessionID(ctx context.Context, dbi sqlx.QueryerContext, csID string) (*model.Order, error)
 	GetByRadomSubscriptionID(ctx context.Context, dbi sqlx.QueryerContext, rsid string) (*model.Order, error)
 	SetStatus(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, status string) error
 	SetExpiresAt(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, when time.Time) error
@@ -727,8 +728,12 @@ func (s *Service) updateOrderStripeSession(ctx context.Context, dbi sqlx.ExtCont
 			return err
 		}
 
-		expt := time.Unix(sub.CurrentPeriodEnd, 0).UTC()
-		paidt := time.Unix(sub.CurrentPeriodStart, 0).UTC()
+		if sub.Items == nil || len(sub.Items.Data) == 0 {
+			return model.ErrStripeSubItemsMissing
+		}
+
+		expt := time.Unix(sub.Items.Data[0].CurrentPeriodEnd, 0).UTC()
+		paidt := time.Unix(sub.Items.Data[0].CurrentPeriodStart, 0).UTC()
 
 		return s.renewOrderStripe(ctx, dbi, ord, sub.ID, expt, paidt)
 	}
@@ -858,7 +863,7 @@ func (s *Service) CancelOrderLegacy(orderID uuid.UUID) error {
 	subID, ok := ord.StripeSubID()
 	if ok && subID != "" {
 		// Cancel the stripe subscription.
-		if _, err := sub.Cancel(subID, nil); err != nil {
+		if _, err := subscription.Cancel(subID, nil); err != nil {
 			// Error out if it's not 404.
 			if !isErrStripeNotFound(err) {
 				return fmt.Errorf("failed to cancel stripe subscription: %w", err)
@@ -879,10 +884,10 @@ func (s *Service) CancelOrderLegacy(orderID uuid.UUID) error {
 
 	ctx := context.TODO()
 
-	iter := sub.Search(params)
+	iter := subscription.Search(params)
 	for iter.Next() {
 		sb := iter.Subscription()
-		if _, err := sub.Cancel(sb.ID, nil); err != nil {
+		if _, err := subscription.Cancel(sb.ID, nil); err != nil {
 			// It seems that already canceled subscriptions might return 404.
 			if isErrStripeNotFound(err) {
 				continue
@@ -2230,16 +2235,12 @@ func (s *Service) processStripeNotificationTx(ctx context.Context, dbi sqlx.ExtC
 		return s.recordPayFailureStripe(ctx, dbi, ord, subID)
 
 	case ntf.shouldActivatePL():
-		// We receive payment_intent.succeeded events for both subscriptions and one-off payments.
-		// Subscriptions are handled using a different event. In order to skip subscriptions
-		// generated payment_intent.succeeded events we can check for the existence of an invoice.
-		// If an invoice exists then we can assume it is a subscription and skip the event.
-		inv, err := ntf.payIntentInv()
-		if err != nil {
-			return err
-		}
-
-		if inv != nil {
+		// We receive payment_intent.succeeded events for both subscriptions and one-off
+		// payments. Subscriptions are handled using a different event. To skip
+		// subscription-generated payment_intent.succeeded events, check whether the
+		// payment intent carries metadata — one-off payments created by skus always
+		// set orderID in metadata; subscription-driven intents created by Stripe do not.
+		if len(ntf.paymentIntent.Metadata) == 0 {
 			return nil
 		}
 
@@ -2500,7 +2501,13 @@ func (s *Service) CreatePaidOrder(ctx context.Context, req *model.CreatePaidOrde
 
 	res, err := s.createPaidOrderTx(ctx, tx, req)
 	if err != nil {
-		return nil, err
+		switch {
+		case errors.Is(err, model.ErrOrderExistsForCheckoutSession):
+			return res, err
+
+		default:
+			return nil, err
+		}
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -2511,6 +2518,27 @@ func (s *Service) CreatePaidOrder(ctx context.Context, req *model.CreatePaidOrde
 }
 
 func (s *Service) createPaidOrderTx(ctx context.Context, dbi sqlx.ExtContext, req *model.CreatePaidOrderRequest) (*Order, error) {
+	// Serialise existence check to prevent duplicate webhook deliveries for the same checkout session creating duplicate paid orders.
+	if err := waitAndLockTx(ctx, dbi, req.CheckoutSessionID); err != nil {
+		return nil, err
+	}
+
+	existing, err := s.orderRepo.GetByCheckoutSessionID(ctx, dbi, req.CheckoutSessionID)
+	if err != nil && !errors.Is(err, model.ErrOrderNotFound) {
+		return nil, err
+	}
+
+	// Return it if found.
+
+	if err == nil { // a nil error
+		ord, err := s.getOrderFullTx(ctx, dbi, existing.ID)
+		if err != nil {
+			return nil, err
+		}
+
+		return ord, model.ErrOrderExistsForCheckoutSession
+	}
+
 	oreq := &model.CreateOrderRequestNew{
 		Currency: req.Currency,
 		Items:    req.Items,
@@ -2770,12 +2798,15 @@ func (s *Service) createOrderTx(ctx context.Context, dbi sqlx.ExtContext, oreq *
 	return result, nil
 }
 
-// TODO: Add a repo method to update all three fields at once.
 func (s *Service) updateOrderWithExpPaidTimeTx(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, expt, paidt time.Time) error {
 	if err := s.orderRepo.SetStatus(ctx, dbi, id, model.OrderStatusPaid); err != nil {
 		return err
 	}
 
+	return s.updateOrderExpPaidTimeTx(ctx, dbi, id, expt, paidt)
+}
+
+func (s *Service) updateOrderExpPaidTimeTx(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, expt, paidt time.Time) error {
 	if err := s.orderRepo.SetExpiresAt(ctx, dbi, id, expt); err != nil {
 		return err
 	}
@@ -2784,11 +2815,7 @@ func (s *Service) updateOrderWithExpPaidTimeTx(ctx context.Context, dbi sqlx.Exe
 		return err
 	}
 
-	if err := s.payHistRepo.Insert(ctx, dbi, id, paidt); err != nil {
-		return err
-	}
-
-	return nil
+	return s.payHistRepo.Insert(ctx, dbi, id, paidt)
 }
 
 func (s *Service) getOrderFull(ctx context.Context, id uuid.UUID) (*model.Order, error) {
@@ -3176,7 +3203,16 @@ func (s *Service) renewOrderStripe(ctx context.Context, dbi sqlx.ExecerContext, 
 	// Add 1-day leeway in case next billing cycle's webhook gets delayed.
 	expt = expt.Add(24 * time.Hour)
 
-	if err := s.updateOrderWithExpPaidTimeTx(ctx, dbi, ord.ID, expt, paidt); err != nil {
+	// Stripe does not reactivate a canceled subscription when a later invoice is paid,
+	// so a canceled order must not transition back to paid. The payment did happen,
+	// so the rest of it is recorded as normal.
+	if !ord.IsCanceled() {
+		if err := s.orderRepo.SetStatus(ctx, dbi, ord.ID, model.OrderStatusPaid); err != nil {
+			return err
+		}
+	}
+
+	if err := s.updateOrderExpPaidTimeTx(ctx, dbi, ord.ID, expt, paidt); err != nil {
 		return err
 	}
 
@@ -3509,13 +3545,13 @@ type createStripeSessionRequest struct {
 
 func createStripeSession(ctx context.Context, cl stripeClient, req createStripeSessionRequest, slv xstripe.LocaleValidator) (string, error) {
 	params := &stripe.CheckoutSessionParams{
-		PaymentMethodTypes: []*string{ptrTo("card")},
-		Mode:               ptrTo(req.csMode),
-		SuccessURL:         &req.successURL,
-		CancelURL:          &req.cancelURL,
-		ClientReferenceID:  &req.orderID,
-		LineItems:          req.items,
-		Discounts:          req.discounts,
+		AllowedPaymentMethodTypes: []*string{ptrTo("card")},
+		Mode:                      ptrTo(req.csMode),
+		SuccessURL:                &req.successURL,
+		CancelURL:                 &req.cancelURL,
+		ClientReferenceID:         &req.orderID,
+		LineItems:                 req.items,
+		Discounts:                 req.discounts,
 	}
 
 	if slv.IsLocaleSupported(req.Locale) {

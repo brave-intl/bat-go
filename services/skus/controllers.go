@@ -17,7 +17,8 @@ import (
 	"github.com/go-chi/cors"
 	"github.com/go-playground/validator/v10"
 	uuid "github.com/satori/go.uuid"
-	"github.com/stripe/stripe-go/v72/webhook"
+	"github.com/stripe/stripe-go/v87"
+	"github.com/stripe/stripe-go/v87/webhook"
 
 	appctx "github.com/brave-intl/bat-go/libs/context"
 	"github.com/brave-intl/bat-go/libs/handlers"
@@ -1339,6 +1340,24 @@ func handleStripeWebhook(svc *Service) handlers.AppHandler {
 			return handlers.WrapError(err, "error getting stripe_webhook_secret from context", http.StatusInternalServerError)
 		}
 
+		secretV87, err := appctx.GetStringFromContext(ctx, appctx.StripeWebhookSecretV87CTXKey)
+		if err != nil {
+			lg.Err(err).Msg("failed to get stripe_webhook_secret_v87 from context")
+
+			return handlers.WrapError(err, "error getting stripe_webhook_secret_v87 from context", http.StatusInternalServerError)
+		}
+
+		secrets := make([]string, 0, 2)
+		if secret != "" {
+			secrets = append(secrets, secret)
+		}
+		if secretV87 != "" {
+			secrets = append(secrets, secretV87)
+		}
+		if len(secrets) == 0 {
+			secrets = []string{""}
+		}
+
 		data, err := io.ReadAll(io.LimitReader(r.Body, reqBodyLimit10MB))
 		if err != nil {
 			lg.Err(err).Msg("failed to read request body")
@@ -1347,8 +1366,18 @@ func handleStripeWebhook(svc *Service) handlers.AppHandler {
 			return handlers.RenderContent(ctx, struct{}{}, w, http.StatusOK)
 		}
 
-		event, err := webhook.ConstructEvent(data, r.Header.Get("Stripe-Signature"), secret)
-		if err != nil {
+		sig := r.Header.Get("Stripe-Signature")
+
+		var event stripe.Event
+		var verified bool
+		for _, s := range secrets {
+			event, err = webhook.ConstructEventWithOptions(data, sig, s, webhook.ConstructEventOptions{IgnoreAPIVersionMismatch: true})
+			if err == nil {
+				verified = true
+				break
+			}
+		}
+		if !verified {
 			lg.Err(err).Msg("failed to verify stripe signature")
 
 			return handlers.WrapError(err, "error verifying webhook signature", http.StatusBadRequest)
