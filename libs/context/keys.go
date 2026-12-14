@@ -119,6 +119,8 @@ const (
 	StripeEnabledCTXKey CTXKey = "stripe_enabled"
 	// StripeWebhookSecretCTXKey - the webhook secret key for stripe integration
 	StripeWebhookSecretCTXKey CTXKey = "stripe_webhook_secret"
+	// StripeWebhookSecretV87CTXKey - the webhook secret key for the v87 stripe endpoint
+	StripeWebhookSecretV87CTXKey CTXKey = "stripe_webhook_secret_v87"
 	// StripeSecretCTXKey - the secret key for stripe integration
 	StripeSecretCTXKey CTXKey = "stripe_secret"
 	// WhitelistSKUsCTXKey - context key for whitelisted skus

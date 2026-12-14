@@ -3,7 +3,7 @@ package xstripe
 import (
 	"context"
 
-	"github.com/stripe/stripe-go/v72"
+	"github.com/stripe/stripe-go/v87"
 )
 
 type MockClient struct {

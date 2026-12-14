@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	should "github.com/stretchr/testify/assert"
-	"github.com/stripe/stripe-go/v72"
+	"github.com/stripe/stripe-go/v87"
 )
 
 func TestCustomerEmailFromSession(t *testing.T) {

@@ -10,19 +10,16 @@ import (
 	uuid "github.com/satori/go.uuid"
 	should "github.com/stretchr/testify/assert"
 	must "github.com/stretchr/testify/require"
-	"github.com/stripe/stripe-go/v72"
+	"github.com/stripe/stripe-go/v87"
 )
 
 func TestParseStripeNotification(t *testing.T) {
-	// WARNING: The main purpose of this test is to check if parsing works.
+	// The fixtures in testdata/ reflect the shape of Stripe webhook payloads
+	// sent at API version 2026-11-18.endive, which is the version pinned by
+	// stripe-go v87 and the version configured on the webhook endpoint.
 	//
-	// It's been discovered that SKUs uses v72 which corresponds to the API version 2020-08-27.
-	// Stripe sends us webhooks in the 2020-03-02 format (v70 and v71).
-	//
-	// So the code in handleStripeWebhook has been unreliable all this time.
-	//
-	// This test makes sure that the data we need can still be obtained despite the version mismatch.
-	// After the version has been updated, this test should still pass.
+	// This test checks that parseStripeNotification can extract everything
+	// the service needs from each of the supported event types.
 	t.Run("invoice_paid", func(t *testing.T) {
 		raw, err := os.ReadFile(filepath.Join("testdata", "stripe_invoice_paid.json"))
 		must.NoError(t, err)
@@ -34,19 +31,18 @@ func TestParseStripeNotification(t *testing.T) {
 			must.NoError(t, err)
 		}
 
-		should.Equal(t, "invoice.paid", event.Type)
+		should.Equal(t, "invoice.paid", string(event.Type))
 
 		ntf, err := parseStripeNotification(event)
 		must.NoError(t, err)
 
-		should.Equal(t, "sub_1PZ6NTBSm1mtrN9nhOEgB0jm", ntf.invoice.Subscription.ID)
+		should.Equal(t, "sub_1PZ6NTBSm1mtrN9nhOEgB0jm", ntf.invoice.Parent.SubscriptionDetails.Subscription.ID)
 
 		must.Equal(t, 1, len(ntf.invoice.Lines.Data))
 
 		sub := ntf.invoice.Lines.Data[0]
 
-		should.Equal(t, "subscription", string(sub.Type))
-		should.Equal(t, "sub_1PZ6NTBSm1mtrN9nhOEgB0jm", sub.Subscription)
+		should.Equal(t, "sub_1PZ6NTBSm1mtrN9nhOEgB0jm", sub.Subscription.ID)
 		should.Equal(t, "f0eb952b-90df-4fd3-b079-c4ea1effb38d", sub.Metadata["orderID"])
 
 		{
@@ -80,19 +76,18 @@ func TestParseStripeNotification(t *testing.T) {
 			must.NoError(t, err)
 		}
 
-		should.Equal(t, "invoice.payment_failed", event.Type)
+		should.Equal(t, "invoice.payment_failed", string(event.Type))
 
 		ntf, err := parseStripeNotification(event)
 		must.NoError(t, err)
 
-		should.Equal(t, "sub_1PZ6NTBSm1mtrN9nhOEgB0jm", ntf.invoice.Subscription.ID)
+		should.Equal(t, "sub_1PZ6NTBSm1mtrN9nhOEgB0jm", ntf.invoice.Parent.SubscriptionDetails.Subscription.ID)
 
 		must.Equal(t, 1, len(ntf.invoice.Lines.Data))
 
 		sub := ntf.invoice.Lines.Data[0]
 
-		should.Equal(t, "subscription", string(sub.Type))
-		should.Equal(t, "sub_1PZ6NTBSm1mtrN9nhOEgB0jm", sub.Subscription)
+		should.Equal(t, "sub_1PZ6NTBSm1mtrN9nhOEgB0jm", sub.Subscription.ID)
 		should.Equal(t, "f0eb952b-90df-4fd3-b079-c4ea1effb38d", sub.Metadata["orderID"])
 
 		{
@@ -119,7 +114,7 @@ func TestParseStripeNotification(t *testing.T) {
 			must.NoError(t, err)
 		}
 
-		should.Equal(t, "customer.subscription.deleted", event.Type)
+		should.Equal(t, "customer.subscription.deleted", string(event.Type))
 
 		ntf, err := parseStripeNotification(event)
 		must.NoError(t, err)
@@ -139,7 +134,7 @@ func TestParseStripeNotification(t *testing.T) {
 			must.NoError(t, err)
 		}
 
-		should.Equal(t, "payment_intent.succeeded", event.Type)
+		should.Equal(t, "payment_intent.succeeded", string(event.Type))
 
 		ntf, err := parseStripeNotification(event)
 		must.NoError(t, err)
@@ -160,7 +155,7 @@ func TestParseStripeNotification(t *testing.T) {
 			must.NoError(t, err)
 		}
 
-		must.Equal(t, "customer.subscription.updated", event.Type)
+		must.Equal(t, "customer.subscription.updated", string(event.Type))
 
 		ntf, err := parseStripeNotification(event)
 		must.NoError(t, err)
@@ -168,6 +163,126 @@ func TestParseStripeNotification(t *testing.T) {
 		should.Equal(t, "80171044-45ad-4c47-a222-64f67703b331", ntf.sub.Metadata["orderID"])
 		should.Equal(t, stripe.SubscriptionStatusIncompleteExpired, ntf.sub.Status)
 	})
+
+	// Prior to 2025, Stripe webhook endpoints could be pinned to API versions predating
+	// the yyyy-MM-dd.train scheme (e.g. "2022-11-15"). Invoices sent at those versions
+	// reference the subscription via a top-level "subscription" field rather than
+	// "parent.subscription_details.subscription". These cases check that such events are
+	// routed through xstripe/v72 and still yield a usable *stripe.Invoice.
+	t.Run("invoice_paid_legacy_api_version_bare_id", func(t *testing.T) {
+		raw := []byte(`{
+			"id": "evt_1",
+			"object": "event",
+			"api_version": "2022-11-15",
+			"type": "invoice.paid",
+			"data": {
+				"object": {
+					"id": "in_1",
+					"object": "invoice",
+					"subscription": "sub_legacy_id",
+					"lines": {"data": [{"metadata": {"orderID": "f0eb952b-90df-4fd3-b079-c4ea1effb38d"}}]}
+				}
+			}
+		}`)
+
+		event := &stripe.Event{}
+
+		{
+			err := json.Unmarshal(raw, event)
+			must.NoError(t, err)
+		}
+
+		ntf, err := parseStripeNotification(event)
+		must.NoError(t, err)
+
+		subID, err := ntf.subID()
+		must.NoError(t, err)
+
+		should.Equal(t, "sub_legacy_id", subID)
+	})
+
+	t.Run("invoice_paid_legacy_api_version_expanded_subscription", func(t *testing.T) {
+		raw := []byte(`{
+			"id": "evt_1",
+			"object": "event",
+			"api_version": "2022-11-15",
+			"type": "invoice.paid",
+			"data": {
+				"object": {
+					"id": "in_1",
+					"object": "invoice",
+					"subscription": {"id": "sub_legacy_id", "object": "subscription"}
+				}
+			}
+		}`)
+
+		event := &stripe.Event{}
+
+		{
+			err := json.Unmarshal(raw, event)
+			must.NoError(t, err)
+		}
+
+		ntf, err := parseStripeNotification(event)
+		must.NoError(t, err)
+
+		subID, err := ntf.subID()
+		must.NoError(t, err)
+
+		should.Equal(t, "sub_legacy_id", subID)
+	})
+}
+
+func TestIsLegacyAPIVersion(t *testing.T) {
+	type tcGiven struct {
+		apiVersion string
+	}
+
+	type tcExpected struct {
+		legacy bool
+	}
+
+	type testCase struct {
+		name  string
+		given tcGiven
+		exp   tcExpected
+	}
+
+	tests := []testCase{
+		{
+			name:  "current_train",
+			given: tcGiven{apiVersion: stripe.APIVersion},
+			exp:   tcExpected{legacy: false},
+		},
+
+		{
+			name:  "legacy_pre_release_train",
+			given: tcGiven{apiVersion: "2022-11-15"},
+			exp:   tcExpected{legacy: true},
+		},
+
+		{
+			name:  "different_dated_train",
+			given: tcGiven{apiVersion: "2025-01-01.foo"},
+			exp:   tcExpected{legacy: true},
+		},
+
+		{
+			name:  "empty",
+			given: tcGiven{apiVersion: ""},
+			exp:   tcExpected{legacy: true},
+		},
+	}
+
+	for i := range tests {
+		tc := tests[i]
+
+		t.Run(tc.name, func(t *testing.T) {
+			actual := isLegacyAPIVersion(tc.given.apiVersion)
+
+			should.Equal(t, tc.exp.legacy, actual)
+		})
+	}
 }
 
 func TestStripeNotification_shouldProcess_meteredProduct(t *testing.T) {
@@ -269,15 +384,15 @@ func TestStripeNotification_isMeteredProduct(t *testing.T) {
 		{
 			name: "invoice_empty_lines",
 			given: &stripeNotification{
-				invoice: &stripe.Invoice{Lines: &stripe.InvoiceLineList{}},
+				invoice: &stripe.Invoice{Lines: &stripe.InvoiceLineItemList{}},
 			},
 		},
 
 		{
 			name: "invoice_no_metered_product_id",
 			given: &stripeNotification{
-				invoice: &stripe.Invoice{Lines: &stripe.InvoiceLineList{
-					Data: []*stripe.InvoiceLine{
+				invoice: &stripe.Invoice{Lines: &stripe.InvoiceLineItemList{
+					Data: []*stripe.InvoiceLineItem{
 						{Metadata: map[string]string{"orderID": "f0eb952b-90df-4fd3-b079-c4ea1effb38d"}},
 					},
 				}},
@@ -287,8 +402,8 @@ func TestStripeNotification_isMeteredProduct(t *testing.T) {
 		{
 			name: "invoice_metered_product_id",
 			given: &stripeNotification{
-				invoice: &stripe.Invoice{Lines: &stripe.InvoiceLineList{
-					Data: []*stripe.InvoiceLine{
+				invoice: &stripe.Invoice{Lines: &stripe.InvoiceLineItemList{
+					Data: []*stripe.InvoiceLineItem{
 						{Metadata: map[string]string{"metered_product_id": "ai_usage_credits_prepaid"}},
 					},
 				}},
@@ -630,6 +745,54 @@ func TestStripeNotification_shouldRecordPayFailure(t *testing.T) {
 	}
 }
 
+func TestStripeNotification_shouldActivatePL(t *testing.T) {
+	tests := []struct {
+		name  string
+		given *stripeNotification
+		exp   bool
+	}{
+		{
+			name: "no_payment_intent_wrong_type",
+			given: &stripeNotification{
+				raw: &stripe.Event{Type: "something_else"},
+			},
+		},
+
+		{
+			name: "payment_intent_wrong_type",
+			given: &stripeNotification{
+				raw:           &stripe.Event{Type: "something_else"},
+				paymentIntent: &stripe.PaymentIntent{},
+			},
+		},
+
+		{
+			name: "no_payment_intent_correct_type",
+			given: &stripeNotification{
+				raw: &stripe.Event{Type: "payment_intent.succeeded"},
+			},
+		},
+
+		{
+			name: "activate_pl",
+			given: &stripeNotification{
+				raw:           &stripe.Event{Type: "payment_intent.succeeded"},
+				paymentIntent: &stripe.PaymentIntent{},
+			},
+			exp: true,
+		},
+	}
+
+	for i := range tests {
+		tc := tests[i]
+
+		t.Run(tc.name, func(t *testing.T) {
+			actual := tc.given.shouldActivatePL()
+			should.Equal(t, tc.exp, actual)
+		})
+	}
+}
+
 func TestStripeNotification_ntfType(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -855,8 +1018,8 @@ func TestStripeNotification_effect(t *testing.T) {
 			name: "skip_metered_product",
 			given: &stripeNotification{
 				raw: &stripe.Event{Type: "invoice.paid"},
-				invoice: &stripe.Invoice{Lines: &stripe.InvoiceLineList{
-					Data: []*stripe.InvoiceLine{
+				invoice: &stripe.Invoice{Lines: &stripe.InvoiceLineItemList{
+					Data: []*stripe.InvoiceLineItem{
 						{Metadata: map[string]string{"metered_product_id": "ai_usage_credits_prepaid"}},
 					},
 				}},
@@ -889,10 +1052,38 @@ func TestStripeNotification_subID(t *testing.T) {
 
 	tests := []testCase{
 		{
-			name: "invoice_no_sub",
+			name: "invoice_no_parent",
 			given: &stripeNotification{
 				raw:     &stripe.Event{Type: "invoice.paid"},
 				invoice: &stripe.Invoice{},
+			},
+			exp: tcExpected{
+				err: errStripeNoInvoiceSub,
+			},
+		},
+
+		{
+			name: "invoice_no_subscription_details",
+			given: &stripeNotification{
+				raw: &stripe.Event{Type: "invoice.paid"},
+				invoice: &stripe.Invoice{
+					Parent: &stripe.InvoiceParent{},
+				},
+			},
+			exp: tcExpected{
+				err: errStripeNoInvoiceSub,
+			},
+		},
+
+		{
+			name: "invoice_no_subscription",
+			given: &stripeNotification{
+				raw: &stripe.Event{Type: "invoice.paid"},
+				invoice: &stripe.Invoice{
+					Parent: &stripe.InvoiceParent{
+						SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{},
+					},
+				},
 			},
 			exp: tcExpected{
 				err: errStripeNoInvoiceSub,
@@ -904,7 +1095,11 @@ func TestStripeNotification_subID(t *testing.T) {
 			given: &stripeNotification{
 				raw: &stripe.Event{Type: "invoice.paid"},
 				invoice: &stripe.Invoice{
-					Subscription: &stripe.Subscription{ID: "sub_id"},
+					Parent: &stripe.InvoiceParent{
+						SubscriptionDetails: &stripe.InvoiceParentSubscriptionDetails{
+							Subscription: &stripe.Subscription{ID: "sub_id"},
+						},
+					},
 				},
 			},
 			exp: tcExpected{
@@ -976,7 +1171,7 @@ func TestStripeNotification_orderID(t *testing.T) {
 			given: &stripeNotification{
 				raw: &stripe.Event{Type: "invoice.paid"},
 				invoice: &stripe.Invoice{
-					Lines: &stripe.InvoiceLineList{},
+					Lines: &stripe.InvoiceLineItemList{},
 				},
 			},
 			exp: tcExpected{
@@ -990,8 +1185,8 @@ func TestStripeNotification_orderID(t *testing.T) {
 			given: &stripeNotification{
 				raw: &stripe.Event{Type: "invoice.paid"},
 				invoice: &stripe.Invoice{
-					Lines: &stripe.InvoiceLineList{
-						Data: []*stripe.InvoiceLine{
+					Lines: &stripe.InvoiceLineItemList{
+						Data: []*stripe.InvoiceLineItem{
 							{
 								Metadata: map[string]string{"key": "value"},
 							},
@@ -1010,8 +1205,8 @@ func TestStripeNotification_orderID(t *testing.T) {
 			given: &stripeNotification{
 				raw: &stripe.Event{Type: "invoice.paid"},
 				invoice: &stripe.Invoice{
-					Lines: &stripe.InvoiceLineList{
-						Data: []*stripe.InvoiceLine{
+					Lines: &stripe.InvoiceLineItemList{
+						Data: []*stripe.InvoiceLineItem{
 							{
 								Metadata: map[string]string{
 									"orderID": "f100ded0-0000-4000-a000-000000000000",
@@ -1135,7 +1330,7 @@ func TestStripeNotification_expiresTime(t *testing.T) {
 			given: &stripeNotification{
 				raw: &stripe.Event{Type: "invoice.paid"},
 				invoice: &stripe.Invoice{
-					Lines: &stripe.InvoiceLineList{},
+					Lines: &stripe.InvoiceLineItemList{},
 				},
 			},
 			exp: tcExpected{
@@ -1148,8 +1343,8 @@ func TestStripeNotification_expiresTime(t *testing.T) {
 			given: &stripeNotification{
 				raw: &stripe.Event{Type: "invoice.paid"},
 				invoice: &stripe.Invoice{
-					Lines: &stripe.InvoiceLineList{
-						Data: []*stripe.InvoiceLine{{}},
+					Lines: &stripe.InvoiceLineItemList{
+						Data: []*stripe.InvoiceLineItem{{}},
 					},
 				},
 			},
@@ -1163,8 +1358,8 @@ func TestStripeNotification_expiresTime(t *testing.T) {
 			given: &stripeNotification{
 				raw: &stripe.Event{Type: "invoice.paid"},
 				invoice: &stripe.Invoice{
-					Lines: &stripe.InvoiceLineList{
-						Data: []*stripe.InvoiceLine{
+					Lines: &stripe.InvoiceLineItemList{
+						Data: []*stripe.InvoiceLineItem{
 							{
 								Period: &stripe.Period{},
 							},
@@ -1182,8 +1377,8 @@ func TestStripeNotification_expiresTime(t *testing.T) {
 			given: &stripeNotification{
 				raw: &stripe.Event{Type: "invoice.paid"},
 				invoice: &stripe.Invoice{
-					Lines: &stripe.InvoiceLineList{
-						Data: []*stripe.InvoiceLine{
+					Lines: &stripe.InvoiceLineItemList{
+						Data: []*stripe.InvoiceLineItem{
 							{
 								Period: &stripe.Period{
 									Start: 1719792000,
@@ -1239,7 +1434,7 @@ func TestStripeNotification_umaData(t *testing.T) {
 			name: "empty_lines",
 			given: &stripeNotification{
 				invoice: &stripe.Invoice{
-					Lines: &stripe.InvoiceLineList{},
+					Lines: &stripe.InvoiceLineItemList{},
 				},
 			},
 			exp: tcExpected{
@@ -1251,8 +1446,8 @@ func TestStripeNotification_umaData(t *testing.T) {
 			name: "incomplete_data",
 			given: &stripeNotification{
 				invoice: &stripe.Invoice{
-					Lines: &stripe.InvoiceLineList{
-						Data: []*stripe.InvoiceLine{
+					Lines: &stripe.InvoiceLineItemList{
+						Data: []*stripe.InvoiceLineItem{
 							{Metadata: map[string]string{"uma__order_id": "order_id"}},
 						},
 					},
@@ -1267,8 +1462,8 @@ func TestStripeNotification_umaData(t *testing.T) {
 			name: "valid",
 			given: &stripeNotification{
 				invoice: &stripe.Invoice{
-					Lines: &stripe.InvoiceLineList{
-						Data: []*stripe.InvoiceLine{
+					Lines: &stripe.InvoiceLineItemList{
+						Data: []*stripe.InvoiceLineItem{
 							{
 								Metadata: map[string]string{
 									"uma__st_sub_id": "st_sub_id",
@@ -1496,74 +1691,6 @@ func TestStripeNotification_paidAt(t *testing.T) {
 			actual, err := tc.given.ntf.paidAt()
 			must.ErrorIs(t, err, tc.exp.err)
 			should.Equal(t, tc.exp.paidt, actual)
-		})
-	}
-}
-
-func TestStripeNotification_payIntentInv(t *testing.T) {
-	type tcGiven struct {
-		ntf *stripeNotification
-	}
-
-	type tcExpected struct {
-		inv *stripe.Invoice
-		err error
-	}
-
-	type testCase struct {
-		name  string
-		given tcGiven
-		exp   tcExpected
-	}
-
-	tests := []testCase{
-		{
-			name: "error_unsupported_event",
-			given: tcGiven{
-				ntf: &stripeNotification{
-					sub: &stripe.Subscription{},
-				},
-			},
-			exp: tcExpected{
-				err: errStripeUnsupportedEvent,
-			},
-		},
-
-		{
-			name: "has_invoice",
-			given: tcGiven{
-				ntf: &stripeNotification{
-					paymentIntent: &stripe.PaymentIntent{
-						Invoice: &stripe.Invoice{
-							AccountName: "has_invoice",
-						},
-					},
-				},
-			},
-			exp: tcExpected{
-				inv: &stripe.Invoice{
-					AccountName: "has_invoice",
-				},
-			},
-		},
-
-		{
-			name: "no_invoice",
-			given: tcGiven{
-				ntf: &stripeNotification{
-					paymentIntent: &stripe.PaymentIntent{},
-				},
-			},
-		},
-	}
-
-	for i := range tests {
-		tc := tests[i]
-
-		t.Run(tc.name, func(t *testing.T) {
-			actual, err := tc.given.ntf.payIntentInv()
-			must.ErrorIs(t, err, tc.exp.err)
-			should.Equal(t, tc.exp.inv, actual)
 		})
 	}
 }
