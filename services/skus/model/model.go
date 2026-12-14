@@ -74,6 +74,7 @@ const (
 	errInvalidNumConversion Error = "model: invalid numeric conversion"
 
 	ErrStripePaymentIntentMissing Error = "model: stripe payment intent id missing"
+	ErrStripeSubItemsMissing      Error = "model: stripe subscription items missing"
 
 	ErrPaymentIntentIDRequired Error = "model: payment_intent_id is required for one-off orders"
 	ErrSubscriptionIDRequired  Error = "model: subscription_id is required for subscription orders"
