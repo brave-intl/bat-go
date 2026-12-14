@@ -1379,6 +1379,41 @@ func TestOrder_IsPaidAt(t *testing.T) {
 	}
 }
 
+func TestOrder_IsCanceled(t *testing.T) {
+	type testCase struct {
+		name  string
+		given *model.Order
+		exp   bool
+	}
+
+	tests := []testCase{
+		{
+			name:  "true_canceled",
+			given: &model.Order{Status: model.OrderStatusCanceled},
+			exp:   true,
+		},
+
+		{
+			name:  "false_paid",
+			given: &model.Order{Status: model.OrderStatusPaid},
+		},
+
+		{
+			name:  "false_pending",
+			given: &model.Order{Status: model.OrderStatusPending},
+		},
+	}
+
+	for i := range tests {
+		tc := tests[i]
+
+		t.Run(tc.name, func(t *testing.T) {
+			actual := tc.given.IsCanceled()
+			should.Equal(t, tc.exp, actual)
+		})
+	}
+}
+
 func TestOrderItem_StripeItemID(t *testing.T) {
 	type tcExpected struct {
 		val string

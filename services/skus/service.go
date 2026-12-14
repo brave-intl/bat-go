@@ -2798,12 +2798,15 @@ func (s *Service) createOrderTx(ctx context.Context, dbi sqlx.ExtContext, oreq *
 	return result, nil
 }
 
-// TODO: Add a repo method to update all three fields at once.
 func (s *Service) updateOrderWithExpPaidTimeTx(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, expt, paidt time.Time) error {
 	if err := s.orderRepo.SetStatus(ctx, dbi, id, model.OrderStatusPaid); err != nil {
 		return err
 	}
 
+	return s.updateOrderExpPaidTimeTx(ctx, dbi, id, expt, paidt)
+}
+
+func (s *Service) updateOrderExpPaidTimeTx(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, expt, paidt time.Time) error {
 	if err := s.orderRepo.SetExpiresAt(ctx, dbi, id, expt); err != nil {
 		return err
 	}
@@ -2812,11 +2815,7 @@ func (s *Service) updateOrderWithExpPaidTimeTx(ctx context.Context, dbi sqlx.Exe
 		return err
 	}
 
-	if err := s.payHistRepo.Insert(ctx, dbi, id, paidt); err != nil {
-		return err
-	}
-
-	return nil
+	return s.payHistRepo.Insert(ctx, dbi, id, paidt)
 }
 
 func (s *Service) getOrderFull(ctx context.Context, id uuid.UUID) (*model.Order, error) {
@@ -3204,7 +3203,16 @@ func (s *Service) renewOrderStripe(ctx context.Context, dbi sqlx.ExecerContext, 
 	// Add 1-day leeway in case next billing cycle's webhook gets delayed.
 	expt = expt.Add(24 * time.Hour)
 
-	if err := s.updateOrderWithExpPaidTimeTx(ctx, dbi, ord.ID, expt, paidt); err != nil {
+	// Stripe does not reactivate a canceled subscription when a later invoice is paid,
+	// so a canceled order must not transition back to paid. The payment did happen,
+	// so the rest of it is recorded as normal.
+	if !ord.IsCanceled() {
+		if err := s.orderRepo.SetStatus(ctx, dbi, ord.ID, model.OrderStatusPaid); err != nil {
+			return err
+		}
+	}
+
+	if err := s.updateOrderExpPaidTimeTx(ctx, dbi, ord.ID, expt, paidt); err != nil {
 		return err
 	}
 

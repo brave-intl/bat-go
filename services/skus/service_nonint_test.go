@@ -4328,6 +4328,120 @@ func TestService_renewOrderStripe(t *testing.T) {
 				paidt: time.Date(2024, time.June, 1, 0, 0, 1, 0, time.UTC),
 			},
 		},
+
+		{
+			name: "success_pending_order_set_to_paid",
+			given: tcGiven{
+				ordRepo: &repository.MockOrder{
+					FnSetStatus: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, status string) error {
+						if status == model.OrderStatusPaid {
+							return nil
+						}
+
+						return model.Error("unexpected")
+					},
+
+					FnSetExpiresAt: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, when time.Time) error {
+						if when.Equal(time.Date(2024, time.July, 1, 0, 0, 0, 0, time.UTC).Add(24 * time.Hour)) {
+							return nil
+						}
+
+						return model.Error("unexpected")
+					},
+				},
+				payRepo: &repository.MockOrderPayHistory{},
+				ord: &model.Order{
+					Status: model.OrderStatusPending,
+					Metadata: datastore.Metadata{
+						"stripeSubscriptionId": "sub_id",
+						"paymentProcessor":     "stripe",
+					},
+				},
+				subID: "sub_id",
+				expt:  time.Date(2024, time.July, 1, 0, 0, 0, 0, time.UTC),
+				paidt: time.Date(2024, time.June, 1, 0, 0, 1, 0, time.UTC),
+			},
+		},
+
+		{
+			name: "success_paid_order_stays_paid",
+			given: tcGiven{
+				ordRepo: &repository.MockOrder{
+					FnSetStatus: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, status string) error {
+						if status == model.OrderStatusPaid {
+							return nil
+						}
+
+						return model.Error("unexpected")
+					},
+
+					FnSetExpiresAt: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, when time.Time) error {
+						if when.Equal(time.Date(2024, time.July, 1, 0, 0, 0, 0, time.UTC).Add(24 * time.Hour)) {
+							return nil
+						}
+
+						return model.Error("unexpected")
+					},
+				},
+				payRepo: &repository.MockOrderPayHistory{},
+				ord: &model.Order{
+					Status: model.OrderStatusPaid,
+					Metadata: datastore.Metadata{
+						"stripeSubscriptionId": "sub_id",
+						"paymentProcessor":     "stripe",
+					},
+				},
+				subID: "sub_id",
+				expt:  time.Date(2024, time.July, 1, 0, 0, 0, 0, time.UTC),
+				paidt: time.Date(2024, time.June, 1, 0, 0, 1, 0, time.UTC),
+			},
+		},
+
+		{
+			name: "success_canceled_order_not_set_to_paid",
+			given: tcGiven{
+				ordRepo: &repository.MockOrder{
+					FnSetStatus: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, status string) error {
+						return model.Error("unexpected")
+					},
+
+					FnSetExpiresAt: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, when time.Time) error {
+						if when.Equal(time.Date(2024, time.July, 1, 0, 0, 0, 0, time.UTC).Add(24 * time.Hour)) {
+							return nil
+						}
+
+						return model.Error("unexpected")
+					},
+
+					FnSetLastPaidAt: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, when time.Time) error {
+						if when.Equal(time.Date(2024, time.June, 1, 0, 0, 1, 0, time.UTC)) {
+							return nil
+						}
+
+						return model.Error("unexpected")
+					},
+				},
+				payRepo: &repository.MockOrderPayHistory{
+					FnInsert: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, when time.Time) error {
+						if when.Equal(time.Date(2024, time.June, 1, 0, 0, 1, 0, time.UTC)) {
+							return nil
+						}
+
+						return model.Error("unexpected")
+					},
+				},
+				ord: &model.Order{
+					Status: model.OrderStatusCanceled,
+					Metadata: datastore.Metadata{
+						"stripeSubscriptionId": "sub_id",
+						"paymentProcessor":     "stripe",
+					},
+				},
+				subID: "sub_id",
+				expt:  time.Date(2024, time.July, 1, 0, 0, 0, 0, time.UTC),
+				paidt: time.Date(2024, time.June, 1, 0, 0, 1, 0, time.UTC),
+			},
+		},
 	}
 
 	for i := range tests {

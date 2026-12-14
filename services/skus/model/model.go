@@ -190,6 +190,10 @@ func (o *Order) IsPaidAt(now time.Time) bool {
 	}
 }
 
+func (o *Order) IsCanceled() bool {
+	return o.Status == OrderStatusCanceled
+}
+
 func (o *Order) GetTrialDays() int64 {
 	if o.TrialDays == nil {
 		return 0
