@@ -10,7 +10,6 @@ type MockClient struct {
 	FnSession       func(ctx context.Context, id string, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error)
 	FnCreateSession func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error)
 	FnSubscription  func(ctx context.Context, id string, params *stripe.SubscriptionParams) (*stripe.Subscription, error)
-	FnFindCustomer  func(ctx context.Context, email string) (*stripe.Customer, bool)
 	FnCancelSub     func(ctx context.Context, id string, params *stripe.SubscriptionCancelParams) error
 }
 
@@ -61,19 +60,6 @@ func (c *MockClient) Subscription(ctx context.Context, id string, params *stripe
 	}
 
 	return c.FnSubscription(ctx, id, params)
-}
-
-func (c *MockClient) FindCustomer(ctx context.Context, email string) (*stripe.Customer, bool) {
-	if c.FnFindCustomer == nil {
-		result := &stripe.Customer{
-			ID:    "cus_id",
-			Email: email,
-		}
-
-		return result, true
-	}
-
-	return c.FnFindCustomer(ctx, email)
 }
 
 func (c *MockClient) CancelSub(ctx context.Context, id string, params *stripe.SubscriptionCancelParams) error {

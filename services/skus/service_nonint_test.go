@@ -5021,10 +5021,6 @@ func TestService_recreateStripeSession(t *testing.T) {
 						return result, nil
 					},
 
-					FnFindCustomer: func(ctx context.Context, email string) (*stripe.Customer, bool) {
-						return nil, false
-					},
-
 					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
 						if params.Customer != nil {
 							return nil, model.Error("unexpected_customer")
@@ -5151,10 +5147,6 @@ func TestService_recreateStripeSession(t *testing.T) {
 						}
 
 						return result, nil
-					},
-
-					FnFindCustomer: func(ctx context.Context, email string) (*stripe.Customer, bool) {
-						return nil, false
 					},
 
 					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
@@ -5472,10 +5464,6 @@ func TestCreateStripeSession(t *testing.T) {
 
 						return result, nil
 					},
-
-					FnFindCustomer: func(ctx context.Context, email string) (*stripe.Customer, bool) {
-						panic("unexpected_find_customer")
-					},
 				},
 
 				req: createStripeSessionRequest{
@@ -5521,10 +5509,6 @@ func TestCreateStripeSession(t *testing.T) {
 
 						return result, nil
 					},
-
-					FnFindCustomer: func(ctx context.Context, email string) (*stripe.Customer, bool) {
-						panic("unexpected_find_customer")
-					},
 				},
 
 				req: createStripeSessionRequest{
@@ -5561,10 +5545,6 @@ func TestCreateStripeSession(t *testing.T) {
 
 						return result, nil
 					},
-
-					FnFindCustomer: func(ctx context.Context, email string) (*stripe.Customer, bool) {
-						panic("unexpected_find_customer")
-					},
 				},
 
 				req: createStripeSessionRequest{
@@ -5590,49 +5570,9 @@ func TestCreateStripeSession(t *testing.T) {
 		},
 
 		{
-			name: "success_email_found_customer",
+			name: "success_email",
 			given: tcGiven{
 				cl: &xstripe.MockClient{
-					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
-						if params.Customer == nil || *params.Customer != "cus_id" {
-							return nil, model.Error("unexpected")
-						}
-
-						result := &stripe.CheckoutSession{ID: "cs_test_id"}
-
-						return result, nil
-					},
-				},
-
-				req: createStripeSessionRequest{
-					orderID:    "facade00-0000-4000-a000-000000000000",
-					email:      "you@example.com",
-					successURL: "https://example.com/success",
-					cancelURL:  "https://example.com/cancel",
-					trialDays:  7,
-					items: []*stripe.CheckoutSessionLineItemParams{
-						{
-							Quantity: ptrTo[int64](1),
-							Price:    ptrTo("stripe_item_id"),
-						},
-					},
-				},
-
-				slv: xstripe.NewLocaleValidator(),
-			},
-			exp: tcExpected{
-				val: "cs_test_id",
-			},
-		},
-
-		{
-			name: "success_email_customer_not_found",
-			given: tcGiven{
-				cl: &xstripe.MockClient{
-					FnFindCustomer: func(ctx context.Context, email string) (*stripe.Customer, bool) {
-						return nil, false
-					},
-
 					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
 						if params.CustomerEmail == nil || *params.CustomerEmail != "you@example.com" {
 							return nil, model.Error("unexpected")
@@ -5668,11 +5608,7 @@ func TestCreateStripeSession(t *testing.T) {
 		{
 			name: "success_email_no_customer_email",
 			given: tcGiven{
-				cl: &xstripe.MockClient{
-					FnFindCustomer: func(ctx context.Context, email string) (*stripe.Customer, bool) {
-						return nil, false
-					},
-				},
+				cl: &xstripe.MockClient{},
 
 				req: createStripeSessionRequest{
 					orderID:    "facade00-0000-4000-a000-000000000000",
@@ -5797,10 +5733,6 @@ func TestCreateStripeSession(t *testing.T) {
 
 						return result, nil
 					},
-
-					FnFindCustomer: func(ctx context.Context, email string) (*stripe.Customer, bool) {
-						panic("unexpected_find_customer")
-					},
 				},
 
 				req: createStripeSessionRequest{
@@ -5827,10 +5759,6 @@ func TestCreateStripeSession(t *testing.T) {
 
 						return result, nil
 					},
-
-					FnFindCustomer: func(ctx context.Context, email string) (*stripe.Customer, bool) {
-						panic("unexpected_find_customer")
-					},
 				},
 
 				req: createStripeSessionRequest{
@@ -5856,10 +5784,6 @@ func TestCreateStripeSession(t *testing.T) {
 						result := &stripe.CheckoutSession{ID: "cs_test_id"}
 
 						return result, nil
-					},
-
-					FnFindCustomer: func(ctx context.Context, email string) (*stripe.Customer, bool) {
-						panic("unexpected_find_customer")
 					},
 				},
 

@@ -132,7 +132,6 @@ type stripeClient interface {
 	CreateSession(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error)
 	Subscription(ctx context.Context, id string, params *stripe.SubscriptionParams) (*stripe.Subscription, error)
 	CancelSub(_ context.Context, id string, params *stripe.SubscriptionCancelParams) error
-	FindCustomer(ctx context.Context, email string) (*stripe.Customer, bool)
 }
 
 // Service contains datastore
@@ -3558,22 +3557,12 @@ func createStripeSession(ctx context.Context, cl stripeClient, req createStripeS
 		params.Locale = ptrTo(req.Locale)
 	}
 
-	// Different processes can supply different info about customer:
-	// - when customerID is present, it takes precedence;
-	// - when email is present:
-	//    - first, search for customer;
-	//    - fallback to using the email directly.
-	// Based on the rules above, if both are present, customerID wins.
 	switch {
 	case req.customerID != "":
 		params.Customer = &req.customerID
 
-	case req.customerID == "" && req.email != "":
-		if cust, ok := cl.FindCustomer(ctx, req.email); ok && cust.Email != "" {
-			params.Customer = &cust.ID
-		} else {
-			params.CustomerEmail = &req.email
-		}
+	case req.email != "":
+		params.CustomerEmail = &req.email
 	}
 
 	switch *params.Mode {

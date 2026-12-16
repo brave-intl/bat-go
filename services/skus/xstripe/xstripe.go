@@ -5,7 +5,6 @@ import (
 
 	"github.com/stripe/stripe-go/v87"
 	"github.com/stripe/stripe-go/v87/client"
-	"github.com/stripe/stripe-go/v87/customer"
 )
 
 type Client struct {
@@ -26,20 +25,6 @@ func (c *Client) CreateSession(_ context.Context, params *stripe.CheckoutSession
 
 func (c *Client) Subscription(_ context.Context, id string, params *stripe.SubscriptionParams) (*stripe.Subscription, error) {
 	return c.cl.Subscriptions.Get(id, params)
-}
-
-func (c *Client) FindCustomer(ctx context.Context, email string) (*stripe.Customer, bool) {
-	iter := c.Customers(ctx, &stripe.CustomerListParams{Email: &email})
-
-	for iter.Next() {
-		return iter.Customer(), true
-	}
-
-	return nil, false
-}
-
-func (c *Client) Customers(_ context.Context, params *stripe.CustomerListParams) *customer.Iter {
-	return c.cl.Customers.List(params)
 }
 
 func (c *Client) CancelSub(_ context.Context, id string, params *stripe.SubscriptionCancelParams) error {
