@@ -44,9 +44,6 @@ func RestRun(command *cobra.Command, args []string) {
 	ctx = context.WithValue(ctx, appctx.RatiosRedisAddrCTXKey, viper.Get("redis-addr"))
 	ctx = context.WithValue(ctx, appctx.RateLimitPerMinuteCTXKey, viper.GetInt("rate-limit-per-min"))
 
-	ctx = context.WithValue(ctx, appctx.StripeOnrampSecretKeyCTXKey, viper.Get("stripe-onramp-secret-key"))
-	ctx = context.WithValue(ctx, appctx.StripeOnrampServerCTXKey, viper.Get("stripe-onramp-server"))
-
 	// setup the service now
 	ctx, s, err := ratios.InitService(ctx)
 	if err != nil {
