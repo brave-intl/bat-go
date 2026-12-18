@@ -19,10 +19,6 @@ func Router(s *Service) chi.Router {
 	r.Get("/v2/history/coingecko/{coinID}/{vsCurrency}/{duration}", middleware.InstrumentHandler("GetHistoryHandler", GetHistoryHandler(s)).ServeHTTP)
 	r.Get("/v2/coinmap/provider/coingecko", middleware.InstrumentHandler("GetMappingHandler", GetMappingHandler(s)).ServeHTTP)
 	r.Get("/v2/market/provider/coingecko", middleware.InstrumentHandler("GetCoinMarketsHandler", GetCoinMarketsHandler(s)).ServeHTTP)
-	r.Post("/v2/stripe/onramp_sessions", middleware.InstrumentHandler(
-		"StripeOnrampSessionsHandler",
-		CreateStripeOnrampSessionsHandler(s)).ServeHTTP,
-	)
 
 	return r
 }

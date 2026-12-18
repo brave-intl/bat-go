@@ -3,7 +3,6 @@
 package ratios_test
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -25,8 +24,6 @@ import (
 	"github.com/brave-intl/bat-go/libs/clients/coingecko"
 	mockcoingecko "github.com/brave-intl/bat-go/libs/clients/coingecko/mock"
 	ratiosclient "github.com/brave-intl/bat-go/libs/clients/ratios"
-	"github.com/brave-intl/bat-go/libs/clients/stripe"
-	mockstripe "github.com/brave-intl/bat-go/libs/clients/stripe/mock"
 	appctx "github.com/brave-intl/bat-go/libs/context"
 	"github.com/brave-intl/bat-go/libs/inputs"
 	logutils "github.com/brave-intl/bat-go/libs/logging"
@@ -41,7 +38,6 @@ type ControllersTestSuite struct {
 	redis               *redis.Client
 	mockCtrl            *gomock.Controller
 	mockCoingeckoClient *mockcoingecko.MockClient
-	mockStripeClient    *mockstripe.MockClient
 }
 
 func TestControllersTestSuite(t *testing.T) {
@@ -111,10 +107,7 @@ func (suite *ControllersTestSuite) BeforeTest(sn, tn string) {
 	coingecko := mockcoingecko.NewMockClient(suite.mockCtrl)
 	suite.mockCoingeckoClient = coingecko
 
-	stripe := mockstripe.NewMockClient(suite.mockCtrl)
-	suite.mockStripeClient = stripe
-
-	suite.service = ratios.NewService(suite.ctx, coingecko, stripe, suite.redis)
+	suite.service = ratios.NewService(suite.ctx, coingecko, suite.redis)
 	suite.Require().NoError(err, "failed to setup ratios service")
 }
 
@@ -478,166 +471,6 @@ func (suite *ControllersTestSuite) TestGetCoinMarketsHandler() {
 	maxAge, err := strconv.Atoi(maxAgeMatch[1])
 	suite.Require().Greater(maxAge, 0, "Invalid max-age parameter in Cache-Control header")
 	suite.Require().LessOrEqual(maxAge, 3600, "Invalid max-age parameter in Cache-Control header")
-}
-
-func (suite *ControllersTestSuite) TestCreateStripeOnrampSessionsHandler() {
-	handler := ratios.CreateStripeOnrampSessionsHandler(suite.service)
-	// Missing payload results in 400
-	{
-		req, err := http.NewRequest("POST", "/v2/stripe/onramp_sessions", nil)
-		suite.Require().NoError(err)
-		rctx := chi.NewRouteContext()
-		req = req.WithContext(suite.ctx)
-		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		suite.Require().Equal(http.StatusBadRequest, rr.Code)
-	}
-
-	// SourceExchangeAmount less than 1 results in 400
-	{
-		payload := &ratios.StripeOnrampSessionRequest{
-			WalletAddress:                "0x123abc456def",
-			SourceCurrency:               "usd",
-			SourceExchangeAmount:         "0.5",
-			DestinationNetwork:           "ethereum",
-			DestinationCurrency:          "eth",
-			SupportedDestinationNetworks: []string{"ethereum", "bitcoin", "solana", "polygon"},
-		}
-		payloadBytes, err := json.Marshal(payload)
-		suite.Require().NoError(err)
-		req, err := http.NewRequest("POST", "/v2/stripe/onramp_sessions", bytes.NewBuffer(payloadBytes))
-		suite.Require().NoError(err)
-		rctx := chi.NewRouteContext()
-		req = req.WithContext(suite.ctx)
-		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		suite.Require().Equal(http.StatusBadRequest, rr.Code)
-	}
-
-	// SourceExchangeAmount includes fractions of pennies results in 400
-	{
-		payload := &ratios.StripeOnrampSessionRequest{
-			WalletAddress:                "0x123abc456def",
-			SourceCurrency:               "usd",
-			SourceExchangeAmount:         "1000.001",
-			DestinationNetwork:           "ethereum",
-			DestinationCurrency:          "eth",
-			SupportedDestinationNetworks: []string{"ethereum", "bitcoin", "solana", "polygon"},
-		}
-		payloadBytes, err := json.Marshal(payload)
-		suite.Require().NoError(err)
-		req, err := http.NewRequest("POST", "/v2/stripe/onramp_sessions", bytes.NewBuffer(payloadBytes))
-		suite.Require().NoError(err)
-		rctx := chi.NewRouteContext()
-		req = req.WithContext(suite.ctx)
-		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		suite.Require().Equal(http.StatusBadRequest, rr.Code)
-	}
-
-	// Invalid DestinationNetwork results in 400
-	{
-		payload := &ratios.StripeOnrampSessionRequest{
-			WalletAddress:                "0x123abc456def",
-			SourceCurrency:               "USD",
-			SourceExchangeAmount:         "1000.00",
-			DestinationNetwork:           "unsupportedNetwork",
-			DestinationCurrency:          "ETH",
-			SupportedDestinationNetworks: []string{"ethereum", "bitcoin", "solana", "polygon"},
-		}
-		payloadBytes, err := json.Marshal(payload)
-		suite.Require().NoError(err)
-		req, err := http.NewRequest("POST", "/v2/stripe/onramp_sessions", bytes.NewBuffer(payloadBytes))
-		suite.Require().NoError(err)
-		rctx := chi.NewRouteContext()
-		req = req.WithContext(suite.ctx)
-		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		suite.Require().Equal(http.StatusBadRequest, rr.Code)
-	}
-
-	// Unsupported network in SupportedDestinationNetworks results in 400
-	{
-		payload := &ratios.StripeOnrampSessionRequest{
-			WalletAddress:                "0x123abc456def",
-			SourceCurrency:               "usd",
-			SourceExchangeAmount:         "1000.00",
-			DestinationNetwork:           "ethereum",
-			DestinationCurrency:          "eth",
-			SupportedDestinationNetworks: []string{"ethereum", "binance", "cardano"},
-		}
-		payloadBytes, err := json.Marshal(payload)
-		suite.Require().NoError(err)
-		req, err := http.NewRequest("POST", "/v2/stripe/onramp_sessions", bytes.NewBuffer(payloadBytes))
-		suite.Require().NoError(err)
-		rctx := chi.NewRouteContext()
-		req = req.WithContext(suite.ctx)
-		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		suite.Require().Equal(http.StatusBadRequest, rr.Code)
-	}
-
-	// Invalid DestinationCurrency results in 400
-	{
-		payload := &ratios.StripeOnrampSessionRequest{
-			WalletAddress:                "0x123abc456def",
-			SourceCurrency:               "usd",
-			SourceExchangeAmount:         "1000.00",
-			DestinationNetwork:           "ethereum",
-			DestinationCurrency:          "unsupportedCurrency",
-			SupportedDestinationNetworks: []string{"ethereum", "bitcoin", "solana", "polygon"},
-		}
-		payloadBytes, err := json.Marshal(payload)
-		suite.Require().NoError(err)
-		req, err := http.NewRequest("POST", "/v2/stripe/onramp_sessions", bytes.NewBuffer(payloadBytes))
-		suite.Require().NoError(err)
-		rctx := chi.NewRouteContext()
-		req = req.WithContext(suite.ctx)
-		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		suite.Require().Equal(http.StatusBadRequest, rr.Code)
-	}
-
-	// Valid request yields 200
-	{
-		stripeResp := stripe.OnrampSessionResponse{
-			RedirectURL: "https://example.com",
-		}
-		suite.mockStripeClient.EXPECT().
-			CreateOnrampSession(
-				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
-				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
-			).
-			Return(&stripeResp, nil)
-		payload := &ratios.StripeOnrampSessionRequest{
-			WalletAddress:                "0x123abc456def",
-			SourceCurrency:               "usd",
-			SourceExchangeAmount:         "1000.00",
-			DestinationNetwork:           "ethereum",
-			DestinationCurrency:          "eth",
-			SupportedDestinationNetworks: []string{"ethereum", "solana", "bitcoin"},
-		}
-		payloadBytes, err := json.Marshal(payload)
-		suite.Require().NoError(err)
-		req, err := http.NewRequest("POST", "/v2/stripe/onramp_sessions", bytes.NewBuffer(payloadBytes))
-		suite.Require().NoError(err)
-		rctx := chi.NewRouteContext()
-		req = req.WithContext(suite.ctx)
-		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-		rr := httptest.NewRecorder()
-		handler.ServeHTTP(rr, req)
-		suite.Require().Equal(http.StatusOK, rr.Code)
-		var ratiosResp = new(ratios.CreateStripeOnrampSessionResponse)
-		err = json.Unmarshal(rr.Body.Bytes(), ratiosResp)
-		suite.Require().NoError(err)
-		suite.Require().Equal(ratiosResp.URL, "https://example.com")
-	}
 }
 
 func (suite *ControllersTestSuite) TestCacheOperations() {
