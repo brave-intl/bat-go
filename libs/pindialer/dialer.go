@@ -14,21 +14,25 @@ import (
 // ContextDialer is a function connecting to the address on the named network
 type ContextDialer func(ctx context.Context, network, addr string) (net.Conn, error)
 
-func validateChain(fingerprint string, connstate tls.ConnectionState) error {
+func validateChain(fingerprints []string, connstate tls.ConnectionState) error {
 	for _, chain := range connstate.VerifiedChains {
 		for _, cert := range chain {
 			hash := sha256.Sum256(cert.RawSubjectPublicKeyInfo)
 			digest := base64.StdEncoding.EncodeToString(hash[:])
-			if digest == fingerprint {
-				return nil
+			for _, fingerprint := range fingerprints {
+				if digest == fingerprint {
+					return nil
+				}
 			}
 		}
 	}
 	return errors.New("the server certificate was not valid")
 }
 
-// MakeContextDialer returns a ContextDialer that only succeeds on connection to a TLS secured address with the pinned fingerprint
-func MakeContextDialer(fingerprint string) ContextDialer {
+// MakeContextDialer returns a ContextDialer that only succeeds on connection to a TLS secured address
+// whose verified chain contains at least one of the pinned SPKI fingerprints. Pass backup pins so a
+// planned CA change does not take the client down.
+func MakeContextDialer(fingerprints ...string) ContextDialer {
 	return func(ctx context.Context, network, addr string) (net.Conn, error) {
 		c, err := tls.Dial(network, addr, nil)
 		if err != nil {
@@ -38,7 +42,7 @@ func MakeContextDialer(fingerprint string) ContextDialer {
 		case <-ctx.Done():
 			return nil, fmt.Errorf("context completed")
 		default:
-			if err := validateChain(fingerprint, c.ConnectionState()); err != nil {
+			if err := validateChain(fingerprints, c.ConnectionState()); err != nil {
 				return nil, fmt.Errorf("failed to validate certificate chain: %w", err)
 			}
 		}
