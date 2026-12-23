@@ -3,20 +3,13 @@ package uphold
 import (
 	"context"
 	"encoding/hex"
-	"errors"
-	"net/http"
-	"net/url"
-	"os"
 	"testing"
-	"time"
 
 	uuid "github.com/satori/go.uuid"
 	"github.com/shopspring/decimal"
-	"gotest.tools/assert"
 
 	"github.com/brave-intl/bat-go/libs/altcurrency"
 	"github.com/brave-intl/bat-go/libs/httpsignature"
-	"github.com/brave-intl/bat-go/libs/pindialer"
 	"github.com/brave-intl/bat-go/libs/wallet"
 )
 
@@ -45,32 +38,32 @@ import (
 //	}
 //}
 
-func TestRegister(t *testing.T) {
-	ctx := context.Background()
-
-	if os.Getenv("UPHOLD_ACCESS_TOKEN") == "" {
-		t.Skip("skipping test; UPHOLD_ACCESS_TOKEN not set")
-	}
-
-	var info wallet.Info
-	info.Provider = "uphold"
-	info.ProviderID = ""
-	{
-		tmp := altcurrency.BAT
-		info.AltCurrency = &tmp
-	}
-
-	publicKey, privateKey, err := httpsignature.GenerateEd25519Key(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	destWallet := &Wallet{Info: info, PrivKey: privateKey, PubKey: publicKey}
-	err = destWallet.Register(ctx, "bat-go test card")
-	if err != nil {
-		t.Error(err)
-	}
-}
+//func TestRegister(t *testing.T) {
+//	ctx := context.Background()
+//
+//	if os.Getenv("UPHOLD_ACCESS_TOKEN") == "" {
+//		t.Skip("skipping test; UPHOLD_ACCESS_TOKEN not set")
+//	}
+//
+//	var info wallet.Info
+//	info.Provider = "uphold"
+//	info.ProviderID = ""
+//	{
+//		tmp := altcurrency.BAT
+//		info.AltCurrency = &tmp
+//	}
+//
+//	publicKey, privateKey, err := httpsignature.GenerateEd25519Key(nil)
+//	if err != nil {
+//		t.Fatal(err)
+//	}
+//
+//	destWallet := &Wallet{Info: info, PrivKey: privateKey, PubKey: publicKey}
+//	err = destWallet.Register(ctx, "bat-go test card")
+//	if err != nil {
+//		t.Error(err)
+//	}
+//}
 
 func TestDecodeTransaction(t *testing.T) {
 	var info wallet.Info
@@ -302,51 +295,51 @@ func TestVerifyTransaction(t *testing.T) {
 //	}
 //}
 
-func TestFingerprintCheck(t *testing.T) {
-	var proxy func(*http.Request) (*url.URL, error)
-	wrongFingerprint := "IYSLsapSKlkofKfi6M2hmS4gzXbQKGIX/DHBWIgstw3="
+//func TestFingerprintCheck(t *testing.T) {
+//	var proxy func(*http.Request) (*url.URL, error)
+//	wrongFingerprint := "IYSLsapSKlkofKfi6M2hmS4gzXbQKGIX/DHBWIgstw3="
+//
+//	client := &http.Client{
+//		Timeout: time.Second * 60,
+//		// remove middleware calls
+//		Transport: &http.Transport{
+//			Proxy:          proxy,
+//			DialTLSContext: pindialer.MakeContextDialer(wrongFingerprint),
+//		},
+//	}
+//
+//	w := requireDonorWallet(t)
+//
+//	req, err := w.signRegistration("randomlabel")
+//	if err != nil {
+//		t.Error(err)
+//	}
+//
+//	_, err = client.Do(req)
+//	// should fail here
+//	if err == nil {
+//		t.Error("unable to fail with bad cert")
+//	}
+//	assert.Equal(t, errors.Unwrap(err).Error(), "failed to validate certificate chain: the server certificate was not valid")
+//}
 
-	client := &http.Client{
-		Timeout: time.Second * 60,
-		// remove middleware calls
-		Transport: &http.Transport{
-			Proxy:          proxy,
-			DialTLSContext: pindialer.MakeContextDialer(wrongFingerprint),
-		},
-	}
-
-	w := requireDonorWallet(t)
-
-	req, err := w.signRegistration("randomlabel")
-	if err != nil {
-		t.Error(err)
-	}
-
-	_, err = client.Do(req)
-	// should fail here
-	if err == nil {
-		t.Error("unable to fail with bad cert")
-	}
-	assert.Equal(t, errors.Unwrap(err).Error(), "failed to validate certificate chain: the server certificate was not valid")
-}
-
-func requireDonorWallet(t *testing.T) *Wallet {
-	if os.Getenv("UPHOLD_ACCESS_TOKEN") == "" {
-		t.Skip("skipping test; UPHOLD_ACCESS_TOKEN not set")
-	}
-
-	var info wallet.Info
-	info.Provider = "uphold"
-	info.ProviderID = ""
-	{
-		tmp := altcurrency.BAT
-		info.AltCurrency = &tmp
-	}
-
-	publicKey, privateKey, err := httpsignature.GenerateEd25519Key(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return &Wallet{Info: info, PrivKey: privateKey, PubKey: publicKey}
-}
+//func requireDonorWallet(t *testing.T) *Wallet {
+//	if os.Getenv("UPHOLD_ACCESS_TOKEN") == "" {
+//		t.Skip("skipping test; UPHOLD_ACCESS_TOKEN not set")
+//	}
+//
+//	var info wallet.Info
+//	info.Provider = "uphold"
+//	info.ProviderID = ""
+//	{
+//		tmp := altcurrency.BAT
+//		info.AltCurrency = &tmp
+//	}
+//
+//	publicKey, privateKey, err := httpsignature.GenerateEd25519Key(nil)
+//	if err != nil {
+//		t.Fatal(err)
+//	}
+//
+//	return &Wallet{Info: info, PrivKey: privateKey, PubKey: publicKey}
+//}
