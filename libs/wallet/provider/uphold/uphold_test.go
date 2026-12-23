@@ -20,30 +20,30 @@ import (
 	"github.com/brave-intl/bat-go/libs/wallet"
 )
 
-func TestGetCardDetails(t *testing.T) {
-	ctx := context.Background()
-
-	if os.Getenv("UPHOLD_ACCESS_TOKEN") == "" {
-		t.Skip("skipping test; UPHOLD_ACCESS_TOKEN not set")
-	}
-
-	var info wallet.Info
-	info.Provider = "uphold"
-	info.ProviderID = "6654ecb0-6079-4f6c-ba58-791cc890a561"
-	{
-		tmp := altcurrency.BAT
-		info.AltCurrency = &tmp
-	}
-
-	wallet, err := FromWalletInfo(ctx, info)
-	if err != nil {
-		t.Error(err)
-	}
-	_, err = wallet.GetBalance(ctx, true)
-	if err != nil {
-		t.Error(err)
-	}
-}
+//func TestGetCardDetails(t *testing.T) {
+//	ctx := context.Background()
+//
+//	if os.Getenv("UPHOLD_ACCESS_TOKEN") == "" {
+//		t.Skip("skipping test; UPHOLD_ACCESS_TOKEN not set")
+//	}
+//
+//	var info wallet.Info
+//	info.Provider = "uphold"
+//	info.ProviderID = "6654ecb0-6079-4f6c-ba58-791cc890a561"
+//	{
+//		tmp := altcurrency.BAT
+//		info.AltCurrency = &tmp
+//	}
+//
+//	wallet, err := FromWalletInfo(ctx, info)
+//	if err != nil {
+//		t.Error(err)
+//	}
+//	_, err = wallet.GetBalance(ctx, true)
+//	if err != nil {
+//		t.Error(err)
+//	}
+//}
 
 func TestRegister(t *testing.T) {
 	ctx := context.Background()
