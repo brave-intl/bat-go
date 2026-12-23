@@ -4761,6 +4761,10 @@ func TestService_createStripeSession(t *testing.T) {
 
 						result := &stripe.CheckoutSession{ID: "cs_test_id"}
 
+						if !*params.ManagedPayments.Enabled {
+							return nil, model.Error("unexpected_managed_payments")
+						}
+
 						return result, nil
 					},
 				},
@@ -4789,6 +4793,10 @@ func TestService_createStripeSession(t *testing.T) {
 						}
 
 						result := &stripe.CheckoutSession{ID: "cs_test_id"}
+
+						if !*params.ManagedPayments.Enabled {
+							return nil, model.Error("unexpected_managed_payments")
+						}
 
 						return result, nil
 					},

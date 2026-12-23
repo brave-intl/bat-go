@@ -3551,6 +3551,9 @@ func createStripeSession(ctx context.Context, cl stripeClient, req createStripeS
 		ClientReferenceID:         &req.orderID,
 		LineItems:                 req.items,
 		Discounts:                 req.discounts,
+		ManagedPayments: &stripe.CheckoutSessionManagedPaymentsParams{
+			Enabled: ptrTo(true),
+		},
 	}
 
 	if slv.IsLocaleSupported(req.Locale) {

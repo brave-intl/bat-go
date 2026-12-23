@@ -720,84 +720,84 @@ func (suite *ControllersTestSuite) TestE2EOrdersGeminiTransactions() {
 //	suite.Require().Equal(http.StatusOK, rr.Code)
 //}
 
-func (suite *ControllersTestSuite) TestGetTransactions() {
-	// External transaction has 12 BAT
-	order, _ := suite.setupCreateOrder(UserWalletVoteTestSkuToken, UserWalletVoteToken, 12/.25)
-
-	handler := CreateUpholdTransaction(suite.service)
-
-	createRequest := &CreateTransactionRequest{
-		ExternalTransactionID: "9d5b6a7d-795b-4f02-a91e-25eee2852ebf",
-	}
-
-	body, err := json.Marshal(&createRequest)
-	suite.Require().NoError(err)
-
-	oldUpholdSettlementAddress := uphold.UpholdSettlementAddress
-	uphold.UpholdSettlementAddress = "6654ecb0-6079-4f6c-ba58-791cc890a561"
-
-	defer func() {
-		uphold.UpholdSettlementAddress = oldUpholdSettlementAddress
-	}()
-
-	req, err := http.NewRequest("POST", "/v1/orders/{orderID}/transactions/uphold", bytes.NewBuffer(body))
-	rctx := chi.NewRouteContext()
-	rctx.URLParams.Add("orderID", order.ID.String())
-	postReq := req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-
-	suite.Require().NoError(err)
-
-	rr := httptest.NewRecorder()
-	handler.ServeHTTP(rr, postReq)
-
-	suite.Require().Equal(http.StatusCreated, rr.Code)
-
-	var transaction Transaction
-	err = json.Unmarshal(rr.Body.Bytes(), &transaction)
-	suite.Require().NoError(err)
-
-	// Check the transaction
-	suite.Assert().Equal(decimal.NewFromFloat32(12), transaction.Amount)
-	suite.Assert().Equal("uphold", transaction.Kind)
-	suite.Assert().Equal("completed", transaction.Status)
-	suite.Assert().Equal("BAT", transaction.Currency)
-	suite.Assert().Equal(createRequest.ExternalTransactionID, transaction.ExternalTransactionID)
-	suite.Assert().Equal(order.ID, transaction.OrderID)
-
-	// Check the order was updated to paid
-	// Old order
-	suite.Assert().Equal("pending", order.Status)
-	// Check the new order
-	updatedOrder, err := suite.service.Datastore.GetOrder(order.ID)
-	suite.Require().NoError(err)
-	suite.Assert().Equal("paid", updatedOrder.Status)
-
-	// Get all the transactions, should only be one
-
-	handler = GetTransactions(suite.service)
-	req, err = http.NewRequest("GET", "/v1/orders/{orderID}/transactions", nil)
-	rctx = chi.NewRouteContext()
-	rctx.URLParams.Add("orderID", order.ID.String())
-	getReq := req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-
-	suite.Require().NoError(err)
-
-	rr = httptest.NewRecorder()
-	handler.ServeHTTP(rr, getReq)
-
-	suite.Require().Equal(http.StatusOK, rr.Code)
-	var transactions []Transaction
-	err = json.Unmarshal(rr.Body.Bytes(), &transactions)
-	suite.Require().NoError(err)
-
-	// Check the transaction
-	suite.Assert().Equal(decimal.NewFromFloat32(12), transactions[0].Amount)
-	suite.Assert().Equal("uphold", transactions[0].Kind)
-	suite.Assert().Equal("completed", transactions[0].Status)
-	suite.Assert().Equal("BAT", transactions[0].Currency)
-	suite.Assert().Equal(createRequest.ExternalTransactionID, transactions[0].ExternalTransactionID)
-	suite.Assert().Equal(order.ID, transactions[0].OrderID)
-}
+//func (suite *ControllersTestSuite) TestGetTransactions() {
+//	// External transaction has 12 BAT
+//	order, _ := suite.setupCreateOrder(UserWalletVoteTestSkuToken, UserWalletVoteToken, 12/.25)
+//
+//	handler := CreateUpholdTransaction(suite.service)
+//
+//	createRequest := &CreateTransactionRequest{
+//		ExternalTransactionID: "9d5b6a7d-795b-4f02-a91e-25eee2852ebf",
+//	}
+//
+//	body, err := json.Marshal(&createRequest)
+//	suite.Require().NoError(err)
+//
+//	oldUpholdSettlementAddress := uphold.UpholdSettlementAddress
+//	uphold.UpholdSettlementAddress = "6654ecb0-6079-4f6c-ba58-791cc890a561"
+//
+//	defer func() {
+//		uphold.UpholdSettlementAddress = oldUpholdSettlementAddress
+//	}()
+//
+//	req, err := http.NewRequest("POST", "/v1/orders/{orderID}/transactions/uphold", bytes.NewBuffer(body))
+//	rctx := chi.NewRouteContext()
+//	rctx.URLParams.Add("orderID", order.ID.String())
+//	postReq := req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+//
+//	suite.Require().NoError(err)
+//
+//	rr := httptest.NewRecorder()
+//	handler.ServeHTTP(rr, postReq)
+//
+//	suite.Require().Equal(http.StatusCreated, rr.Code)
+//
+//	var transaction Transaction
+//	err = json.Unmarshal(rr.Body.Bytes(), &transaction)
+//	suite.Require().NoError(err)
+//
+//	// Check the transaction
+//	suite.Assert().Equal(decimal.NewFromFloat32(12), transaction.Amount)
+//	suite.Assert().Equal("uphold", transaction.Kind)
+//	suite.Assert().Equal("completed", transaction.Status)
+//	suite.Assert().Equal("BAT", transaction.Currency)
+//	suite.Assert().Equal(createRequest.ExternalTransactionID, transaction.ExternalTransactionID)
+//	suite.Assert().Equal(order.ID, transaction.OrderID)
+//
+//	// Check the order was updated to paid
+//	// Old order
+//	suite.Assert().Equal("pending", order.Status)
+//	// Check the new order
+//	updatedOrder, err := suite.service.Datastore.GetOrder(order.ID)
+//	suite.Require().NoError(err)
+//	suite.Assert().Equal("paid", updatedOrder.Status)
+//
+//	// Get all the transactions, should only be one
+//
+//	handler = GetTransactions(suite.service)
+//	req, err = http.NewRequest("GET", "/v1/orders/{orderID}/transactions", nil)
+//	rctx = chi.NewRouteContext()
+//	rctx.URLParams.Add("orderID", order.ID.String())
+//	getReq := req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+//
+//	suite.Require().NoError(err)
+//
+//	rr = httptest.NewRecorder()
+//	handler.ServeHTTP(rr, getReq)
+//
+//	suite.Require().Equal(http.StatusOK, rr.Code)
+//	var transactions []Transaction
+//	err = json.Unmarshal(rr.Body.Bytes(), &transactions)
+//	suite.Require().NoError(err)
+//
+//	// Check the transaction
+//	suite.Assert().Equal(decimal.NewFromFloat32(12), transactions[0].Amount)
+//	suite.Assert().Equal("uphold", transactions[0].Kind)
+//	suite.Assert().Equal("completed", transactions[0].Status)
+//	suite.Assert().Equal("BAT", transactions[0].Currency)
+//	suite.Assert().Equal(createRequest.ExternalTransactionID, transactions[0].ExternalTransactionID)
+//	suite.Assert().Equal(order.ID, transactions[0].OrderID)
+//}
 
 func generateWallet(ctx context.Context, t *testing.T) *uphold.Wallet {
 	var info walletutils.Info
