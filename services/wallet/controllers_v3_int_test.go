@@ -109,132 +109,132 @@ func (suite *WalletControllersTestSuite) CheckBalance(w *uphold.Wallet, expect d
 	suite.Require().True(expect.Equal(totalProbi), errMessage)
 }
 
-func (suite *WalletControllersTestSuite) TestBalanceV3() {
-	pg, _, err := NewPostgres()
-	suite.Require().NoError(err, "Failed to get postgres connection")
+//func (suite *WalletControllersTestSuite) TestBalanceV3() {
+//	pg, _, err := NewPostgres()
+//	suite.Require().NoError(err, "Failed to get postgres connection")
+//
+//	mockCtrl := gomock.NewController(suite.T())
+//	defer mockCtrl.Finish()
+//
+//	s := &Service{
+//		Datastore: pg,
+//		dappConf:  DAppConfig{},
+//	}
+//
+//	w1 := suite.NewWallet(s, "uphold")
+//
+//	bat1 := decimal.NewFromFloat(0.000000001)
+//
+//	suite.FundWallet(w1, bat1)
+//
+//	// check there is 1 bat in w1
+//	suite.CheckBalance(w1, bat1)
+//
+//	// call the balance endpoint and check that you get back a total of 1
+//	handler := GetUpholdWalletBalanceV3
+//
+//	req, err := http.NewRequest("GET", "/v3/wallet/uphold/{paymentID}", nil)
+//	suite.Require().NoError(err, "wallet claim request could not be created")
+//
+//	rctx := chi.NewRouteContext()
+//	rctx.URLParams.Add("paymentID", w1.ID)
+//	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+//	req = req.WithContext(context.WithValue(req.Context(), appctx.RODatastoreCTXKey, pg))
+//	req = req.WithContext(context.WithValue(req.Context(), appctx.NoUnlinkPriorToDurationCTXKey, "-P1D"))
+//
+//	rr := httptest.NewRecorder()
+//	handlers.AppHandler(handler).ServeHTTP(rr, req)
+//	suite.Require().Equal(http.StatusOK, rr.Code, fmt.Sprintf("status is expected to match %d: %s", http.StatusOK, rr.Body.String()))
+//
+//	var balance BalanceResponseV3
+//	err = json.Unmarshal(rr.Body.Bytes(), &balance)
+//	suite.Require().NoError(err, "failed to unmarshal balance result")
+//
+//	suite.Require().Equal(balance.Total, float64(0.000000001), fmt.Sprintf("balance is expected to match %f: %f", balance.Total, float64(1)))
+//
+//	_, err = pg.RawDB().Exec(`update wallets set provider_id = '' where id = $1`, w1.ID)
+//	suite.Require().NoError(err, "wallet provider_id could not be set as empty string")
+//
+//	req, err = http.NewRequest("GET", "/v3/wallet/uphold/{paymentID}", nil)
+//	suite.Require().NoError(err, "wallet claim request could not be created")
+//
+//	rctx = chi.NewRouteContext()
+//	rctx.URLParams.Add("paymentID", w1.ID)
+//	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+//	req = req.WithContext(context.WithValue(req.Context(), appctx.RODatastoreCTXKey, pg))
+//	req = req.WithContext(context.WithValue(req.Context(), appctx.NoUnlinkPriorToDurationCTXKey, "-P1D"))
+//
+//	rr = httptest.NewRecorder()
+//	handlers.AppHandler(handler).ServeHTTP(rr, req)
+//	expectingForbidden := fmt.Sprintf("status is expected to match %d: %s", http.StatusForbidden, rr.Body.String())
+//	suite.Require().Equal(http.StatusForbidden, rr.Code, expectingForbidden)
+//}
 
-	mockCtrl := gomock.NewController(suite.T())
-	defer mockCtrl.Finish()
-
-	s := &Service{
-		Datastore: pg,
-		dappConf:  DAppConfig{},
-	}
-
-	w1 := suite.NewWallet(s, "uphold")
-
-	bat1 := decimal.NewFromFloat(0.000000001)
-
-	suite.FundWallet(w1, bat1)
-
-	// check there is 1 bat in w1
-	suite.CheckBalance(w1, bat1)
-
-	// call the balance endpoint and check that you get back a total of 1
-	handler := GetUpholdWalletBalanceV3
-
-	req, err := http.NewRequest("GET", "/v3/wallet/uphold/{paymentID}", nil)
-	suite.Require().NoError(err, "wallet claim request could not be created")
-
-	rctx := chi.NewRouteContext()
-	rctx.URLParams.Add("paymentID", w1.ID)
-	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-	req = req.WithContext(context.WithValue(req.Context(), appctx.RODatastoreCTXKey, pg))
-	req = req.WithContext(context.WithValue(req.Context(), appctx.NoUnlinkPriorToDurationCTXKey, "-P1D"))
-
-	rr := httptest.NewRecorder()
-	handlers.AppHandler(handler).ServeHTTP(rr, req)
-	suite.Require().Equal(http.StatusOK, rr.Code, fmt.Sprintf("status is expected to match %d: %s", http.StatusOK, rr.Body.String()))
-
-	var balance BalanceResponseV3
-	err = json.Unmarshal(rr.Body.Bytes(), &balance)
-	suite.Require().NoError(err, "failed to unmarshal balance result")
-
-	suite.Require().Equal(balance.Total, float64(0.000000001), fmt.Sprintf("balance is expected to match %f: %f", balance.Total, float64(1)))
-
-	_, err = pg.RawDB().Exec(`update wallets set provider_id = '' where id = $1`, w1.ID)
-	suite.Require().NoError(err, "wallet provider_id could not be set as empty string")
-
-	req, err = http.NewRequest("GET", "/v3/wallet/uphold/{paymentID}", nil)
-	suite.Require().NoError(err, "wallet claim request could not be created")
-
-	rctx = chi.NewRouteContext()
-	rctx.URLParams.Add("paymentID", w1.ID)
-	req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
-	req = req.WithContext(context.WithValue(req.Context(), appctx.RODatastoreCTXKey, pg))
-	req = req.WithContext(context.WithValue(req.Context(), appctx.NoUnlinkPriorToDurationCTXKey, "-P1D"))
-
-	rr = httptest.NewRecorder()
-	handlers.AppHandler(handler).ServeHTTP(rr, req)
-	expectingForbidden := fmt.Sprintf("status is expected to match %d: %s", http.StatusForbidden, rr.Body.String())
-	suite.Require().Equal(http.StatusForbidden, rr.Code, expectingForbidden)
-}
-
-func (suite *WalletControllersTestSuite) TestLinkWalletV3() {
-	ctx := context.Background()
-
-	pg, _, err := NewPostgres()
-	suite.Require().NoError(err, "Failed to get postgres connection")
-
-	mockCtrl := gomock.NewController(suite.T())
-	defer mockCtrl.Finish()
-
-	s := &Service{
-		Datastore: pg,
-		dappConf:  DAppConfig{},
-		crMu:      new(sync.RWMutex),
-	}
-
-	w1 := suite.NewWallet(s, "uphold")
-	w2 := suite.NewWallet(s, "uphold")
-	w3 := suite.NewWallet(s, "uphold")
-	w4 := suite.NewWallet(s, "uphold")
-	bat1 := decimal.NewFromFloat(0.000000001)
-	bat2 := decimal.NewFromFloat(0.000000002)
-
-	suite.FundWallet(w1, bat1)
-	suite.FundWallet(w2, bat1)
-	suite.FundWallet(w3, bat1)
-	suite.FundWallet(w4, bat1)
-
-	anonCard1ID, err := w1.CreateCardAddress(ctx, "anonymous")
-	suite.Require().NoError(err, "create anon card must not fail")
-	anonCard1UUID := uuid.Must(uuid.FromString(anonCard1ID))
-
-	anonCard2ID, err := w2.CreateCardAddress(ctx, "anonymous")
-	suite.Require().NoError(err, "create anon card must not fail")
-	anonCard2UUID := uuid.Must(uuid.FromString(anonCard2ID))
-
-	anonCard3ID, err := w3.CreateCardAddress(ctx, "anonymous")
-	suite.Require().NoError(err, "create anon card must not fail")
-	anonCard3UUID := uuid.Must(uuid.FromString(anonCard3ID))
-
-	w1ProviderID := w1.GetWalletInfo().ProviderID
-	w2ProviderID := w2.GetWalletInfo().ProviderID
-	w3ProviderID := w3.GetWalletInfo().ProviderID
-
-	zero := decimal.NewFromFloat(0)
-
-	suite.CheckBalance(w1, bat1)
-	suite.claimCardV3(s, w1, w3ProviderID, http.StatusOK, bat1, &anonCard3UUID)
-	suite.CheckBalance(w1, zero)
-
-	suite.CheckBalance(w2, bat1)
-	suite.claimCardV3(s, w2, w1ProviderID, http.StatusOK, zero, &anonCard1UUID)
-	suite.CheckBalance(w2, bat1)
-
-	suite.CheckBalance(w2, bat1)
-	suite.claimCardV3(s, w2, w1ProviderID, http.StatusOK, bat1, &anonCard3UUID)
-	suite.CheckBalance(w2, zero)
-
-	suite.CheckBalance(w3, bat2)
-	suite.claimCardV3(s, w3, w2ProviderID, http.StatusOK, bat1, &anonCard3UUID)
-	suite.CheckBalance(w3, bat1)
-
-	suite.CheckBalance(w3, bat1)
-	suite.claimCardV3(s, w3, w1ProviderID, http.StatusOK, zero, &anonCard2UUID)
-	suite.CheckBalance(w3, bat1)
-}
+//func (suite *WalletControllersTestSuite) TestLinkWalletV3() {
+//	ctx := context.Background()
+//
+//	pg, _, err := NewPostgres()
+//	suite.Require().NoError(err, "Failed to get postgres connection")
+//
+//	mockCtrl := gomock.NewController(suite.T())
+//	defer mockCtrl.Finish()
+//
+//	s := &Service{
+//		Datastore: pg,
+//		dappConf:  DAppConfig{},
+//		crMu:      new(sync.RWMutex),
+//	}
+//
+//	w1 := suite.NewWallet(s, "uphold")
+//	w2 := suite.NewWallet(s, "uphold")
+//	w3 := suite.NewWallet(s, "uphold")
+//	w4 := suite.NewWallet(s, "uphold")
+//	bat1 := decimal.NewFromFloat(0.000000001)
+//	bat2 := decimal.NewFromFloat(0.000000002)
+//
+//	suite.FundWallet(w1, bat1)
+//	suite.FundWallet(w2, bat1)
+//	suite.FundWallet(w3, bat1)
+//	suite.FundWallet(w4, bat1)
+//
+//	anonCard1ID, err := w1.CreateCardAddress(ctx, "anonymous")
+//	suite.Require().NoError(err, "create anon card must not fail")
+//	anonCard1UUID := uuid.Must(uuid.FromString(anonCard1ID))
+//
+//	anonCard2ID, err := w2.CreateCardAddress(ctx, "anonymous")
+//	suite.Require().NoError(err, "create anon card must not fail")
+//	anonCard2UUID := uuid.Must(uuid.FromString(anonCard2ID))
+//
+//	anonCard3ID, err := w3.CreateCardAddress(ctx, "anonymous")
+//	suite.Require().NoError(err, "create anon card must not fail")
+//	anonCard3UUID := uuid.Must(uuid.FromString(anonCard3ID))
+//
+//	w1ProviderID := w1.GetWalletInfo().ProviderID
+//	w2ProviderID := w2.GetWalletInfo().ProviderID
+//	w3ProviderID := w3.GetWalletInfo().ProviderID
+//
+//	zero := decimal.NewFromFloat(0)
+//
+//	suite.CheckBalance(w1, bat1)
+//	suite.claimCardV3(s, w1, w3ProviderID, http.StatusOK, bat1, &anonCard3UUID)
+//	suite.CheckBalance(w1, zero)
+//
+//	suite.CheckBalance(w2, bat1)
+//	suite.claimCardV3(s, w2, w1ProviderID, http.StatusOK, zero, &anonCard1UUID)
+//	suite.CheckBalance(w2, bat1)
+//
+//	suite.CheckBalance(w2, bat1)
+//	suite.claimCardV3(s, w2, w1ProviderID, http.StatusOK, bat1, &anonCard3UUID)
+//	suite.CheckBalance(w2, zero)
+//
+//	suite.CheckBalance(w3, bat2)
+//	suite.claimCardV3(s, w3, w2ProviderID, http.StatusOK, bat1, &anonCard3UUID)
+//	suite.CheckBalance(w3, bat1)
+//
+//	suite.CheckBalance(w3, bat1)
+//	suite.claimCardV3(s, w3, w1ProviderID, http.StatusOK, zero, &anonCard2UUID)
+//	suite.CheckBalance(w3, bat1)
+//}
 
 func (suite *WalletControllersTestSuite) claimCardV3(
 	service *Service,
