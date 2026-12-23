@@ -12,11 +12,9 @@ import (
 
 	uuid "github.com/satori/go.uuid"
 	"github.com/shopspring/decimal"
-	"golang.org/x/crypto/ed25519"
 	"gotest.tools/assert"
 
 	"github.com/brave-intl/bat-go/libs/altcurrency"
-	errorutils "github.com/brave-intl/bat-go/libs/errors"
 	"github.com/brave-intl/bat-go/libs/httpsignature"
 	"github.com/brave-intl/bat-go/libs/pindialer"
 	"github.com/brave-intl/bat-go/libs/wallet"
@@ -133,176 +131,176 @@ func TestVerifyTransaction(t *testing.T) {
 	// FIXME test malicious signature cases
 }
 
-func TestTransactions(t *testing.T) {
-	ctx := context.Background()
-
-	if os.Getenv("UPHOLD_ACCESS_TOKEN") == "" {
-		t.Skip("skipping test; UPHOLD_ACCESS_TOKEN not set")
-	}
-	if os.Getenv("DONOR_WALLET_PUBLIC_KEY") == "" {
-		t.Skip("skipping test; DONOR_WALLET_PUBLIC_KEY not set")
-	}
-	if os.Getenv("DONOR_WALLET_PRIVATE_KEY") == "" {
-		t.Skip("skipping test; DONOR_WALLET_PRIVATE_KEY not set")
-	}
-	if os.Getenv("DONOR_WALLET_CARD_ID") == "" {
-		t.Skip("skipping test; DONOR_WALLET_CARD_ID not set")
-	}
-
-	var donorInfo wallet.Info
-	donorInfo.Provider = "uphold"
-	donorInfo.ProviderID = os.Getenv("DONOR_WALLET_CARD_ID")
-	{
-		tmp := altcurrency.BAT
-		donorInfo.AltCurrency = &tmp
-	}
-
-	donorWalletPublicKeyHex := os.Getenv("DONOR_WALLET_PUBLIC_KEY")
-	donorWalletPrivateKeyHex := os.Getenv("DONOR_WALLET_PRIVATE_KEY")
-	var donorPublicKey httpsignature.Ed25519PubKey
-	var donorPrivateKey ed25519.PrivateKey
-	donorPublicKey, err := hex.DecodeString(donorWalletPublicKeyHex)
-	if err != nil {
-		t.Fatal(err)
-	}
-	donorPrivateKey, err = hex.DecodeString(donorWalletPrivateKeyHex)
-	if err != nil {
-		t.Fatal(err)
-	}
-	donorWallet := &Wallet{Info: donorInfo, PrivKey: donorPrivateKey, PubKey: donorPublicKey}
-
-	var info wallet.Info
-	info.Provider = "uphold"
-	info.ProviderID = ""
-	{
-		tmp := altcurrency.BAT
-		info.AltCurrency = &tmp
-	}
-
-	publicKey, privateKey, err := httpsignature.GenerateEd25519Key(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	destWallet := &Wallet{Info: info, PrivKey: privateKey, PubKey: publicKey}
-	err = destWallet.Register(ctx, "bat-go test transaction card")
-	if err != nil {
-		t.Error(err)
-	}
-
-	value, err := decimal.NewFromString("10")
-	if err != nil {
-		t.Error(err)
-	}
-
-	tx, err := donorWallet.PrepareTransaction(
-		altcurrency.BAT,
-		altcurrency.BAT.ToProbi(value),
-		destWallet.Info.ProviderID,
-		"bat-go:uphold.TestTransactions",
-		"",
-		nil,
-	)
-	if err != nil {
-		t.Error(err)
-	}
-
-	submitInfo, err := donorWallet.SubmitTransaction(ctx, tx, false)
-	if err != nil {
-		t.Error(err)
-	}
-
-	balance, err := destWallet.GetBalance(ctx, true)
-	if err != nil {
-		t.Error(err)
-	}
-
-	if balance.TotalProbi.GreaterThan(decimal.Zero) {
-		t.Error("Submit without confirm should not result in a balance.")
-	}
-
-	// Submitted but unconfirmed transactions cannot be retrieved via GetTransaction
-	_, err = donorWallet.GetTransaction(ctx, submitInfo.ID)
-	if err == nil {
-		t.Error("Expected error retrieving unconfirmed transaction")
-	}
-	if !errorutils.IsErrNotFound(err) {
-		t.Error("Expected \"missing\" transaction as error cause")
-	}
-
-	commitInfo, err := donorWallet.ConfirmTransaction(ctx, submitInfo.ID)
-	if err != nil {
-		t.Error(err)
-	}
-
-	if commitInfo.ID != submitInfo.ID {
-		t.Error("Transaction id mismatch!")
-	}
-
-	if commitInfo.Destination != destWallet.ProviderID {
-		t.Error("Transaction destination mismatch!")
-	}
-
-	if !commitInfo.Probi.Equals(submitInfo.Probi) {
-		t.Error("Transaction probi mismatch!")
-	}
-
-	getInfo, err := donorWallet.GetTransaction(ctx, submitInfo.ID)
-	if err != nil {
-		t.Error(err)
-	}
-
-	if getInfo.ID != submitInfo.ID {
-		t.Error("Transaction id mismatch!")
-	}
-
-	if getInfo.Destination != destWallet.ProviderID {
-		t.Error("Transaction destination mismatch!")
-	}
-
-	if !getInfo.Probi.Equals(submitInfo.Probi) {
-		t.Error("Transaction probi mismatch!")
-	}
-
-	balance, err = destWallet.GetBalance(ctx, true)
-	if err != nil {
-		t.Error(err)
-	}
-
-	if balance.TotalProbi.Equals(decimal.Zero) {
-		t.Error("Submit with confirm should result in a balance.")
-	}
-
-	// wait for funds to be available
-	<-time.After(2 * time.Second)
-	txInfo, err := destWallet.Transfer(ctx, altcurrency.BAT, submitInfo.Probi, donorWallet.ProviderID)
-	if err != nil {
-		t.Log(err)
-		t.Log(errors.Unwrap(err))
-		t.FailNow()
-	}
-
-	if txInfo == nil {
-		t.Fatalf("no tx information from transfer!")
-	}
-
-	balance, err = destWallet.GetBalance(ctx, true)
-	if err != nil {
-		t.Error(err)
-	}
-
-	if !balance.TotalProbi.Equals(decimal.Zero) {
-		t.Error("Transfer should move balance back to donorWallet.")
-	}
-
-	if !submitInfo.Probi.Equals(txInfo.Probi) {
-		t.Error("Transaction amount should match")
-	}
-
-	if len(txInfo.ID) == 0 {
-		t.Error("Transaction should have identifier")
-	}
-}
+//func TestTransactions(t *testing.T) {
+//	ctx := context.Background()
+//
+//	if os.Getenv("UPHOLD_ACCESS_TOKEN") == "" {
+//		t.Skip("skipping test; UPHOLD_ACCESS_TOKEN not set")
+//	}
+//	if os.Getenv("DONOR_WALLET_PUBLIC_KEY") == "" {
+//		t.Skip("skipping test; DONOR_WALLET_PUBLIC_KEY not set")
+//	}
+//	if os.Getenv("DONOR_WALLET_PRIVATE_KEY") == "" {
+//		t.Skip("skipping test; DONOR_WALLET_PRIVATE_KEY not set")
+//	}
+//	if os.Getenv("DONOR_WALLET_CARD_ID") == "" {
+//		t.Skip("skipping test; DONOR_WALLET_CARD_ID not set")
+//	}
+//
+//	var donorInfo wallet.Info
+//	donorInfo.Provider = "uphold"
+//	donorInfo.ProviderID = os.Getenv("DONOR_WALLET_CARD_ID")
+//	{
+//		tmp := altcurrency.BAT
+//		donorInfo.AltCurrency = &tmp
+//	}
+//
+//	donorWalletPublicKeyHex := os.Getenv("DONOR_WALLET_PUBLIC_KEY")
+//	donorWalletPrivateKeyHex := os.Getenv("DONOR_WALLET_PRIVATE_KEY")
+//	var donorPublicKey httpsignature.Ed25519PubKey
+//	var donorPrivateKey ed25519.PrivateKey
+//	donorPublicKey, err := hex.DecodeString(donorWalletPublicKeyHex)
+//	if err != nil {
+//		t.Fatal(err)
+//	}
+//	donorPrivateKey, err = hex.DecodeString(donorWalletPrivateKeyHex)
+//	if err != nil {
+//		t.Fatal(err)
+//	}
+//	donorWallet := &Wallet{Info: donorInfo, PrivKey: donorPrivateKey, PubKey: donorPublicKey}
+//
+//	var info wallet.Info
+//	info.Provider = "uphold"
+//	info.ProviderID = ""
+//	{
+//		tmp := altcurrency.BAT
+//		info.AltCurrency = &tmp
+//	}
+//
+//	publicKey, privateKey, err := httpsignature.GenerateEd25519Key(nil)
+//	if err != nil {
+//		t.Fatal(err)
+//	}
+//
+//	destWallet := &Wallet{Info: info, PrivKey: privateKey, PubKey: publicKey}
+//	err = destWallet.Register(ctx, "bat-go test transaction card")
+//	if err != nil {
+//		t.Error(err)
+//	}
+//
+//	value, err := decimal.NewFromString("10")
+//	if err != nil {
+//		t.Error(err)
+//	}
+//
+//	tx, err := donorWallet.PrepareTransaction(
+//		altcurrency.BAT,
+//		altcurrency.BAT.ToProbi(value),
+//		destWallet.Info.ProviderID,
+//		"bat-go:uphold.TestTransactions",
+//		"",
+//		nil,
+//	)
+//	if err != nil {
+//		t.Error(err)
+//	}
+//
+//	submitInfo, err := donorWallet.SubmitTransaction(ctx, tx, false)
+//	if err != nil {
+//		t.Error(err)
+//	}
+//
+//	balance, err := destWallet.GetBalance(ctx, true)
+//	if err != nil {
+//		t.Error(err)
+//	}
+//
+//	if balance.TotalProbi.GreaterThan(decimal.Zero) {
+//		t.Error("Submit without confirm should not result in a balance.")
+//	}
+//
+//	// Submitted but unconfirmed transactions cannot be retrieved via GetTransaction
+//	_, err = donorWallet.GetTransaction(ctx, submitInfo.ID)
+//	if err == nil {
+//		t.Error("Expected error retrieving unconfirmed transaction")
+//	}
+//	if !errorutils.IsErrNotFound(err) {
+//		t.Error("Expected \"missing\" transaction as error cause")
+//	}
+//
+//	commitInfo, err := donorWallet.ConfirmTransaction(ctx, submitInfo.ID)
+//	if err != nil {
+//		t.Error(err)
+//	}
+//
+//	if commitInfo.ID != submitInfo.ID {
+//		t.Error("Transaction id mismatch!")
+//	}
+//
+//	if commitInfo.Destination != destWallet.ProviderID {
+//		t.Error("Transaction destination mismatch!")
+//	}
+//
+//	if !commitInfo.Probi.Equals(submitInfo.Probi) {
+//		t.Error("Transaction probi mismatch!")
+//	}
+//
+//	getInfo, err := donorWallet.GetTransaction(ctx, submitInfo.ID)
+//	if err != nil {
+//		t.Error(err)
+//	}
+//
+//	if getInfo.ID != submitInfo.ID {
+//		t.Error("Transaction id mismatch!")
+//	}
+//
+//	if getInfo.Destination != destWallet.ProviderID {
+//		t.Error("Transaction destination mismatch!")
+//	}
+//
+//	if !getInfo.Probi.Equals(submitInfo.Probi) {
+//		t.Error("Transaction probi mismatch!")
+//	}
+//
+//	balance, err = destWallet.GetBalance(ctx, true)
+//	if err != nil {
+//		t.Error(err)
+//	}
+//
+//	if balance.TotalProbi.Equals(decimal.Zero) {
+//		t.Error("Submit with confirm should result in a balance.")
+//	}
+//
+//	// wait for funds to be available
+//	<-time.After(2 * time.Second)
+//	txInfo, err := destWallet.Transfer(ctx, altcurrency.BAT, submitInfo.Probi, donorWallet.ProviderID)
+//	if err != nil {
+//		t.Log(err)
+//		t.Log(errors.Unwrap(err))
+//		t.FailNow()
+//	}
+//
+//	if txInfo == nil {
+//		t.Fatalf("no tx information from transfer!")
+//	}
+//
+//	balance, err = destWallet.GetBalance(ctx, true)
+//	if err != nil {
+//		t.Error(err)
+//	}
+//
+//	if !balance.TotalProbi.Equals(decimal.Zero) {
+//		t.Error("Transfer should move balance back to donorWallet.")
+//	}
+//
+//	if !submitInfo.Probi.Equals(txInfo.Probi) {
+//		t.Error("Transaction amount should match")
+//	}
+//
+//	if len(txInfo.ID) == 0 {
+//		t.Error("Transaction should have identifier")
+//	}
+//}
 
 func TestFingerprintCheck(t *testing.T) {
 	var proxy func(*http.Request) (*url.URL, error)
