@@ -4765,12 +4765,16 @@ func TestService_createStripeSession(t *testing.T) {
 							return nil, model.Error("unexpected_managed_payments")
 						}
 
+						if params.AllowedPaymentMethodTypes != nil {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
+						}
+
 						return result, nil
 					},
 				},
 				req: &model.CreateOrderRequestNew{
 					StripeMetadata: &model.OrderStripeMetadata{
-						ManagedPaymentsEnabled: true,
+						ManagedPaymentsEnabled: new(true),
 					},
 				},
 				ord: &model.Order{},
@@ -4790,7 +4794,7 @@ func TestService_createStripeSession(t *testing.T) {
 						},
 					},
 					StripeMetadata: &model.OrderStripeMetadata{
-						ManagedPaymentsEnabled: true,
+						ManagedPaymentsEnabled: new(true),
 					},
 				},
 				cl: &xstripe.MockClient{
@@ -4803,6 +4807,10 @@ func TestService_createStripeSession(t *testing.T) {
 
 						if !*params.ManagedPayments.Enabled {
 							return nil, model.Error("unexpected_managed_payments")
+						}
+
+						if params.AllowedPaymentMethodTypes != nil {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
 						}
 
 						return result, nil
@@ -4824,12 +4832,16 @@ func TestService_createStripeSession(t *testing.T) {
 							return nil, model.Error("unexpected_managed_payments")
 						}
 
+						if params.AllowedPaymentMethodTypes != nil {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
+						}
+
 						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
 					},
 				},
 				req: &model.CreateOrderRequestNew{
 					StripeMetadata: &model.OrderStripeMetadata{
-						ManagedPaymentsEnabled: false,
+						ManagedPaymentsEnabled: new(false),
 					},
 				},
 				ord: &model.Order{},
@@ -4844,8 +4856,12 @@ func TestService_createStripeSession(t *testing.T) {
 			given: tcGiven{
 				cl: &xstripe.MockClient{
 					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
-						if *params.ManagedPayments.Enabled {
+						if params.ManagedPayments != nil {
 							return nil, model.Error("unexpected_managed_payments")
+						}
+
+						if len(params.AllowedPaymentMethodTypes) != 1 || *params.AllowedPaymentMethodTypes[0] != "card" {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
 						}
 
 						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
@@ -4853,6 +4869,32 @@ func TestService_createStripeSession(t *testing.T) {
 				},
 				req: &model.CreateOrderRequestNew{
 					StripeMetadata: nil,
+				},
+				ord: &model.Order{},
+			},
+			exp: tcExpected{
+				val: "cs_test_id",
+			},
+		},
+
+		{
+			name: "success_managed_payments_not_provided",
+			given: tcGiven{
+				cl: &xstripe.MockClient{
+					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
+						if params.ManagedPayments != nil {
+							return nil, model.Error("unexpected_managed_payments")
+						}
+
+						if len(params.AllowedPaymentMethodTypes) != 1 || *params.AllowedPaymentMethodTypes[0] != "card" {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
+						}
+
+						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
+					},
+				},
+				req: &model.CreateOrderRequestNew{
+					StripeMetadata: &model.OrderStripeMetadata{},
 				},
 				ord: &model.Order{},
 			},
@@ -5040,6 +5082,111 @@ func TestService_recreateStripeSession(t *testing.T) {
 						}
 
 						return result, nil
+					},
+				},
+				ord: &model.Order{
+					ID: uuid.Must(uuid.FromString("facade00-0000-4000-a000-000000000000")),
+					Items: []model.OrderItem{
+						{
+							Quantity: 1,
+							Metadata: datastore.Metadata{"stripe_item_id": "stripe_item_id"},
+						},
+					},
+				},
+				oldSessID: "cs_test_id_old",
+			},
+			exp: tcExpected{
+				val: "cs_test_id",
+			},
+		},
+
+		{
+			name: "success_managed_payments_nil_preserved",
+			given: tcGiven{
+				ordRepo: &repository.MockOrder{
+					FnAppendMetadata: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, key, val string) error {
+						if key == "stripeCheckoutSessionId" && val == "cs_test_id" {
+							return nil
+						}
+
+						return model.Error("unexpected")
+					},
+				},
+				cl: &xstripe.MockClient{
+					FnSession: func(ctx context.Context, id string, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
+						result := &stripe.CheckoutSession{
+							ID:         "cs_test_id_old",
+							SuccessURL: "https://example.com/success",
+							CancelURL:  "https://example.com/cancel",
+							Customer:   &stripe.Customer{ID: "cus_id", Email: "you@example.com"},
+						}
+
+						return result, nil
+					},
+
+					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
+						if params.ManagedPayments != nil {
+							return nil, model.Error("unexpected_managed_payments")
+						}
+
+						if len(params.AllowedPaymentMethodTypes) != 1 || *params.AllowedPaymentMethodTypes[0] != "card" {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
+						}
+
+						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
+					},
+				},
+				ord: &model.Order{
+					ID: uuid.Must(uuid.FromString("facade00-0000-4000-a000-000000000000")),
+					Items: []model.OrderItem{
+						{
+							Quantity: 1,
+							Metadata: datastore.Metadata{"stripe_item_id": "stripe_item_id"},
+						},
+					},
+				},
+				oldSessID: "cs_test_id_old",
+			},
+			exp: tcExpected{
+				val: "cs_test_id",
+			},
+		},
+
+		{
+			name: "success_managed_payments_enabled_preserved",
+			given: tcGiven{
+				ordRepo: &repository.MockOrder{
+					FnAppendMetadata: func(ctx context.Context, dbi sqlx.ExecerContext, id uuid.UUID, key, val string) error {
+						if key == "stripeCheckoutSessionId" && val == "cs_test_id" {
+							return nil
+						}
+
+						return model.Error("unexpected")
+					},
+				},
+				cl: &xstripe.MockClient{
+					FnSession: func(ctx context.Context, id string, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
+						result := &stripe.CheckoutSession{
+							ID:              "cs_test_id_old",
+							SuccessURL:      "https://example.com/success",
+							CancelURL:       "https://example.com/cancel",
+							Customer:        &stripe.Customer{ID: "cus_id", Email: "you@example.com"},
+							ManagedPayments: &stripe.CheckoutSessionManagedPayments{Enabled: true},
+						}
+
+						return result, nil
+					},
+
+					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
+						if params.ManagedPayments == nil || !*params.ManagedPayments.Enabled {
+							return nil, model.Error("unexpected_managed_payments")
+						}
+
+						if params.AllowedPaymentMethodTypes != nil {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
+						}
+
+						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
 					},
 				},
 				ord: &model.Order{
