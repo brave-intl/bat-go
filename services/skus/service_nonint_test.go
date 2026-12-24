@@ -4770,7 +4770,7 @@ func TestService_createStripeSession(t *testing.T) {
 				},
 				req: &model.CreateOrderRequestNew{
 					StripeMetadata: &model.OrderStripeMetadata{
-						ManagedPaymentsEnabled: ptrTo(true),
+						ManagedPaymentsEnabled: new(true),
 					},
 				},
 				ord: &model.Order{},
@@ -4790,7 +4790,7 @@ func TestService_createStripeSession(t *testing.T) {
 						},
 					},
 					StripeMetadata: &model.OrderStripeMetadata{
-						ManagedPaymentsEnabled: ptrTo(true),
+						ManagedPaymentsEnabled: new(true),
 					},
 				},
 				cl: &xstripe.MockClient{
@@ -4829,7 +4829,7 @@ func TestService_createStripeSession(t *testing.T) {
 				},
 				req: &model.CreateOrderRequestNew{
 					StripeMetadata: &model.OrderStripeMetadata{
-						ManagedPaymentsEnabled: ptrTo(false),
+						ManagedPaymentsEnabled: new(false),
 					},
 				},
 				ord: &model.Order{},

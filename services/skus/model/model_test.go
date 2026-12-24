@@ -380,14 +380,14 @@ func TestOrderStripeMetadata_IsManagedPaymentsEnabled(t *testing.T) {
 
 		{
 			name:  "disabled",
-			given: &model.OrderStripeMetadata{ManagedPaymentsEnabled: ptrTo(false)},
-			exp:   ptrTo(false),
+			given: &model.OrderStripeMetadata{ManagedPaymentsEnabled: new(false)},
+			exp:   new(false),
 		},
 
 		{
 			name:  "enabled",
-			given: &model.OrderStripeMetadata{ManagedPaymentsEnabled: ptrTo(true)},
-			exp:   ptrTo(true),
+			given: &model.OrderStripeMetadata{ManagedPaymentsEnabled: new(true)},
+			exp:   new(true),
 		},
 	}
 
