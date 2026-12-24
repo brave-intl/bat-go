@@ -3547,13 +3547,12 @@ type createStripeSessionRequest struct {
 
 func createStripeSession(ctx context.Context, cl stripeClient, req createStripeSessionRequest, slv xstripe.LocaleValidator) (string, error) {
 	params := &stripe.CheckoutSessionParams{
-		AllowedPaymentMethodTypes: []*string{ptrTo("card")},
-		Mode:                      ptrTo(req.csMode),
-		SuccessURL:                &req.successURL,
-		CancelURL:                 &req.cancelURL,
-		ClientReferenceID:         &req.orderID,
-		LineItems:                 req.items,
-		Discounts:                 req.discounts,
+		Mode:              ptrTo(req.csMode),
+		SuccessURL:        &req.successURL,
+		CancelURL:         &req.cancelURL,
+		ClientReferenceID: &req.orderID,
+		LineItems:         req.items,
+		Discounts:         req.discounts,
 	}
 
 	if req.managedPaymentsEnabled != nil {
