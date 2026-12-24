@@ -115,6 +115,43 @@ func TestCustomerIDFromSession(t *testing.T) {
 	}
 }
 
+func TestManagedPaymentsEnabledFromSession(t *testing.T) {
+	tests := []struct {
+		name  string
+		exp   bool
+		given *stripe.CheckoutSession
+	}{
+		{
+			name:  "nil_managed_payments",
+			given: &stripe.CheckoutSession{},
+		},
+
+		{
+			name: "managed_payments_disabled",
+			given: &stripe.CheckoutSession{
+				ManagedPayments: &stripe.CheckoutSessionManagedPayments{Enabled: false},
+			},
+		},
+
+		{
+			name: "managed_payments_enabled",
+			given: &stripe.CheckoutSession{
+				ManagedPayments: &stripe.CheckoutSessionManagedPayments{Enabled: true},
+			},
+			exp: true,
+		},
+	}
+
+	for i := range tests {
+		tc := tests[i]
+
+		t.Run(tc.name, func(t *testing.T) {
+			actual := ManagedPaymentsEnabledFromSession(tc.given)
+			should.Equal(t, tc.exp, actual)
+		})
+	}
+}
+
 func TestLocaleValidator_IsLocaleSupported(t *testing.T) {
 	type testCase struct {
 		name  string

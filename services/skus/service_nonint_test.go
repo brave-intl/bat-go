@@ -4768,7 +4768,11 @@ func TestService_createStripeSession(t *testing.T) {
 						return result, nil
 					},
 				},
-				req: &model.CreateOrderRequestNew{},
+				req: &model.CreateOrderRequestNew{
+					StripeMetadata: &model.OrderStripeMetadata{
+						ManagedPaymentsEnabled: true,
+					},
+				},
 				ord: &model.Order{},
 			},
 			exp: tcExpected{
@@ -4785,6 +4789,9 @@ func TestService_createStripeSession(t *testing.T) {
 							Period: "one-off",
 						},
 					},
+					StripeMetadata: &model.OrderStripeMetadata{
+						ManagedPaymentsEnabled: true,
+					},
 				},
 				cl: &xstripe.MockClient{
 					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
@@ -4800,6 +4807,52 @@ func TestService_createStripeSession(t *testing.T) {
 
 						return result, nil
 					},
+				},
+				ord: &model.Order{},
+			},
+			exp: tcExpected{
+				val: "cs_test_id",
+			},
+		},
+
+		{
+			name: "success_managed_payments_disabled",
+			given: tcGiven{
+				cl: &xstripe.MockClient{
+					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
+						if *params.ManagedPayments.Enabled {
+							return nil, model.Error("unexpected_managed_payments")
+						}
+
+						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
+					},
+				},
+				req: &model.CreateOrderRequestNew{
+					StripeMetadata: &model.OrderStripeMetadata{
+						ManagedPaymentsEnabled: false,
+					},
+				},
+				ord: &model.Order{},
+			},
+			exp: tcExpected{
+				val: "cs_test_id",
+			},
+		},
+
+		{
+			name: "success_managed_payments_nil_stripe_metadata",
+			given: tcGiven{
+				cl: &xstripe.MockClient{
+					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
+						if *params.ManagedPayments.Enabled {
+							return nil, model.Error("unexpected_managed_payments")
+						}
+
+						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
+					},
+				},
+				req: &model.CreateOrderRequestNew{
+					StripeMetadata: nil,
 				},
 				ord: &model.Order{},
 			},
