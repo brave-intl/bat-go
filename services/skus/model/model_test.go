@@ -361,6 +361,40 @@ func TestOrderStripeMetadata(t *testing.T) {
 	}
 }
 
+func TestOrderStripeMetadata_ManagedPaymentsIsEnabled(t *testing.T) {
+	type testCase struct {
+		name  string
+		given *model.OrderStripeMetadata
+		exp   bool
+	}
+
+	tests := []testCase{
+		{
+			name: "nil",
+		},
+
+		{
+			name:  "disabled",
+			given: &model.OrderStripeMetadata{ManagedPaymentsEnabled: false},
+		},
+
+		{
+			name:  "enabled",
+			given: &model.OrderStripeMetadata{ManagedPaymentsEnabled: true},
+			exp:   true,
+		},
+	}
+
+	for i := range tests {
+		tc := tests[i]
+
+		t.Run(tc.name, func(t *testing.T) {
+			actual := tc.given.ManagedPaymentsIsEnabled()
+			should.Equal(t, tc.exp, actual)
+		})
+	}
+}
+
 func TestOrderRadomMetadata(t *testing.T) {
 	type tcGiven struct {
 		data *model.OrderRadomMetadata

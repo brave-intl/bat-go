@@ -2668,17 +2668,18 @@ func (s *Service) createStripeSession(ctx context.Context, req *model.CreateOrde
 	}
 
 	sreq := createStripeSessionRequest{
-		orderID:    oid,
-		email:      req.Email,
-		customerID: req.CustomerID,
-		successURL: surl,
-		cancelURL:  curl,
-		trialDays:  order.GetTrialDays(),
-		items:      buildStripeLineItems(order.Items),
-		discounts:  buildStripeDiscounts(req.Discounts),
-		metadata:   req.Metadata,
-		Locale:     req.Locale,
-		csMode:     determineStripeCheckoutSessionMode(req.Items),
+		orderID:                oid,
+		email:                  req.Email,
+		customerID:             req.CustomerID,
+		successURL:             surl,
+		cancelURL:              curl,
+		managedPaymentsEnabled: req.StripeMetadata.ManagedPaymentsIsEnabled(),
+		trialDays:              order.GetTrialDays(),
+		items:                  buildStripeLineItems(order.Items),
+		discounts:              buildStripeDiscounts(req.Discounts),
+		metadata:               req.Metadata,
+		Locale:                 req.Locale,
+		csMode:                 determineStripeCheckoutSessionMode(req.Items),
 	}
 
 	return createStripeSession(ctx, s.stripeCl, sreq, s.stripeLocaleValid)
@@ -3266,16 +3267,17 @@ func (s *Service) recreateStripeSession(ctx context.Context, dbi sqlx.ExecerCont
 	}
 
 	req := createStripeSessionRequest{
-		orderID:    ord.ID.String(),
-		email:      email,
-		customerID: xstripe.CustomerIDFromSession(oldSess),
-		successURL: oldSess.SuccessURL,
-		cancelURL:  oldSess.CancelURL,
-		trialDays:  ord.GetTrialDays(),
-		items:      buildStripeLineItems(ord.Items),
-		discounts:  buildStripeDiscounts(ord.Discounts()),
-		Locale:     oldSess.Locale,
-		csMode:     string(oldSess.Mode),
+		orderID:                ord.ID.String(),
+		email:                  email,
+		customerID:             xstripe.CustomerIDFromSession(oldSess),
+		successURL:             oldSess.SuccessURL,
+		cancelURL:              oldSess.CancelURL,
+		managedPaymentsEnabled: xstripe.ManagedPaymentsEnabledFromSession(oldSess),
+		trialDays:              ord.GetTrialDays(),
+		items:                  buildStripeLineItems(ord.Items),
+		discounts:              buildStripeDiscounts(ord.Discounts()),
+		Locale:                 oldSess.Locale,
+		csMode:                 string(oldSess.Mode),
 	}
 
 	if req.email == "" {
@@ -3529,17 +3531,18 @@ func chooseStripeSessID(ord *model.Order, canBeNewSessID string) (string, bool) 
 }
 
 type createStripeSessionRequest struct {
-	orderID    string
-	email      string
-	customerID string
-	successURL string
-	cancelURL  string
-	trialDays  int64
-	items      []*stripe.CheckoutSessionLineItemParams
-	discounts  []*stripe.CheckoutSessionDiscountParams
-	metadata   map[string]string
-	Locale     string
-	csMode     string
+	orderID                string
+	email                  string
+	customerID             string
+	successURL             string
+	cancelURL              string
+	managedPaymentsEnabled bool
+	trialDays              int64
+	items                  []*stripe.CheckoutSessionLineItemParams
+	discounts              []*stripe.CheckoutSessionDiscountParams
+	metadata               map[string]string
+	Locale                 string
+	csMode                 string
 }
 
 func createStripeSession(ctx context.Context, cl stripeClient, req createStripeSessionRequest, slv xstripe.LocaleValidator) (string, error) {
@@ -3552,7 +3555,7 @@ func createStripeSession(ctx context.Context, cl stripeClient, req createStripeS
 		LineItems:                 req.items,
 		Discounts:                 req.discounts,
 		ManagedPayments: &stripe.CheckoutSessionManagedPaymentsParams{
-			Enabled: ptrTo(true),
+			Enabled: ptrTo(req.managedPaymentsEnabled),
 		},
 	}
 

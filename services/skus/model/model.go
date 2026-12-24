@@ -674,8 +674,9 @@ func (r *OrderItemRequestNew) Metadata() map[string]any {
 
 // OrderStripeMetadata holds data relevant to the order in Stripe.
 type OrderStripeMetadata struct {
-	SuccessURI string `json:"success_uri" validate:"http_url"`
-	CancelURI  string `json:"cancel_uri" validate:"http_url"`
+	SuccessURI             string `json:"success_uri" validate:"http_url"`
+	CancelURI              string `json:"cancel_uri" validate:"http_url"`
+	ManagedPaymentsEnabled bool   `json:"managed_payments_enabled"`
 }
 
 func (m *OrderStripeMetadata) SuccessURL(oid string) (string, error) {
@@ -692,6 +693,14 @@ func (m *OrderStripeMetadata) CancelURL(oid string) (string, error) {
 	}
 
 	return addURLParam(m.CancelURI, "order_id", oid)
+}
+
+func (m *OrderStripeMetadata) ManagedPaymentsIsEnabled() bool {
+	if m == nil {
+		return false
+	}
+
+	return m.ManagedPaymentsEnabled
 }
 
 // ItemStripeMetadata holds data about the product in Stripe.
