@@ -2673,7 +2673,7 @@ func (s *Service) createStripeSession(ctx context.Context, req *model.CreateOrde
 		customerID:             req.CustomerID,
 		successURL:             surl,
 		cancelURL:              curl,
-		managedPaymentsEnabled: req.StripeMetadata.ManagedPaymentsIsEnabled(),
+		managedPaymentsEnabled: req.StripeMetadata.IsManagedPaymentsEnabled(),
 		trialDays:              order.GetTrialDays(),
 		items:                  buildStripeLineItems(order.Items),
 		discounts:              buildStripeDiscounts(req.Discounts),
@@ -3536,7 +3536,7 @@ type createStripeSessionRequest struct {
 	customerID             string
 	successURL             string
 	cancelURL              string
-	managedPaymentsEnabled bool
+	managedPaymentsEnabled *bool
 	trialDays              int64
 	items                  []*stripe.CheckoutSessionLineItemParams
 	discounts              []*stripe.CheckoutSessionDiscountParams
@@ -3547,16 +3547,20 @@ type createStripeSessionRequest struct {
 
 func createStripeSession(ctx context.Context, cl stripeClient, req createStripeSessionRequest, slv xstripe.LocaleValidator) (string, error) {
 	params := &stripe.CheckoutSessionParams{
-		AllowedPaymentMethodTypes: []*string{ptrTo("card")},
-		Mode:                      ptrTo(req.csMode),
-		SuccessURL:                &req.successURL,
-		CancelURL:                 &req.cancelURL,
-		ClientReferenceID:         &req.orderID,
-		LineItems:                 req.items,
-		Discounts:                 req.discounts,
-		ManagedPayments: &stripe.CheckoutSessionManagedPaymentsParams{
-			Enabled: ptrTo(req.managedPaymentsEnabled),
-		},
+		Mode:              ptrTo(req.csMode),
+		SuccessURL:        &req.successURL,
+		CancelURL:         &req.cancelURL,
+		ClientReferenceID: &req.orderID,
+		LineItems:         req.items,
+		Discounts:         req.discounts,
+	}
+
+	if req.managedPaymentsEnabled != nil {
+		params.ManagedPayments = &stripe.CheckoutSessionManagedPaymentsParams{
+			Enabled: req.managedPaymentsEnabled,
+		}
+	} else {
+		params.AllowedPaymentMethodTypes = []*string{ptrTo("card")}
 	}
 
 	if slv.IsLocaleSupported(req.Locale) {
