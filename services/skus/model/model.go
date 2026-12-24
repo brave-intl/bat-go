@@ -676,7 +676,7 @@ func (r *OrderItemRequestNew) Metadata() map[string]any {
 type OrderStripeMetadata struct {
 	SuccessURI             string `json:"success_uri" validate:"http_url"`
 	CancelURI              string `json:"cancel_uri" validate:"http_url"`
-	ManagedPaymentsEnabled bool   `json:"managed_payments_enabled"`
+	ManagedPaymentsEnabled *bool  `json:"managed_payments_enabled"`
 }
 
 func (m *OrderStripeMetadata) SuccessURL(oid string) (string, error) {
@@ -695,9 +695,9 @@ func (m *OrderStripeMetadata) CancelURL(oid string) (string, error) {
 	return addURLParam(m.CancelURI, "order_id", oid)
 }
 
-func (m *OrderStripeMetadata) ManagedPaymentsIsEnabled() bool {
+func (m *OrderStripeMetadata) IsManagedPaymentsEnabled() *bool {
 	if m == nil {
-		return false
+		return nil
 	}
 
 	return m.ManagedPaymentsEnabled

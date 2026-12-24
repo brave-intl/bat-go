@@ -118,7 +118,7 @@ func TestCustomerIDFromSession(t *testing.T) {
 func TestManagedPaymentsEnabledFromSession(t *testing.T) {
 	tests := []struct {
 		name  string
-		exp   bool
+		exp   *bool
 		given *stripe.CheckoutSession
 	}{
 		{
@@ -131,6 +131,7 @@ func TestManagedPaymentsEnabledFromSession(t *testing.T) {
 			given: &stripe.CheckoutSession{
 				ManagedPayments: &stripe.CheckoutSessionManagedPayments{Enabled: false},
 			},
+			exp: ptrTo(false),
 		},
 
 		{
@@ -138,7 +139,7 @@ func TestManagedPaymentsEnabledFromSession(t *testing.T) {
 			given: &stripe.CheckoutSession{
 				ManagedPayments: &stripe.CheckoutSessionManagedPayments{Enabled: true},
 			},
-			exp: true,
+			exp: ptrTo(true),
 		},
 	}
 
@@ -150,6 +151,10 @@ func TestManagedPaymentsEnabledFromSession(t *testing.T) {
 			should.Equal(t, tc.exp, actual)
 		})
 	}
+}
+
+func ptrTo[T any](v T) *T {
+	return &v
 }
 
 func TestLocaleValidator_IsLocaleSupported(t *testing.T) {
