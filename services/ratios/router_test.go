@@ -36,7 +36,7 @@ func newRouterTestContext() context.Context {
 
 func TestRouter(t *testing.T) {
 	ctx := newRouterTestContext()
-	s := ratios.NewService(ctx, nil, nil, nil)
+	s := ratios.NewService(ctx, nil, nil)
 
 	// Mount at the root to mirror the production wiring in cmd/rest_run.go.
 	router := chi.NewRouter()

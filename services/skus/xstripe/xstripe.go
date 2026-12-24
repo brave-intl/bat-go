@@ -58,6 +58,14 @@ func CustomerIDFromSession(sess *stripe.CheckoutSession) string {
 	return ""
 }
 
+func ManagedPaymentsEnabledFromSession(sess *stripe.CheckoutSession) bool {
+	if sess.ManagedPayments == nil {
+		return false
+	}
+
+	return sess.ManagedPayments.Enabled
+}
+
 type LocaleValidator map[string]struct{}
 
 func NewLocaleValidator() LocaleValidator {
