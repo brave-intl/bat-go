@@ -3559,6 +3559,8 @@ func createStripeSession(ctx context.Context, cl stripeClient, req createStripeS
 		params.ManagedPayments = &stripe.CheckoutSessionManagedPaymentsParams{
 			Enabled: req.managedPaymentsEnabled,
 		}
+	} else {
+		params.AllowedPaymentMethodTypes = []*string{ptrTo("card")}
 	}
 
 	if slv.IsLocaleSupported(req.Locale) {

@@ -4765,6 +4765,10 @@ func TestService_createStripeSession(t *testing.T) {
 							return nil, model.Error("unexpected_managed_payments")
 						}
 
+						if params.AllowedPaymentMethodTypes != nil {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
+						}
+
 						return result, nil
 					},
 				},
@@ -4805,6 +4809,10 @@ func TestService_createStripeSession(t *testing.T) {
 							return nil, model.Error("unexpected_managed_payments")
 						}
 
+						if params.AllowedPaymentMethodTypes != nil {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
+						}
+
 						return result, nil
 					},
 				},
@@ -4822,6 +4830,10 @@ func TestService_createStripeSession(t *testing.T) {
 					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
 						if *params.ManagedPayments.Enabled {
 							return nil, model.Error("unexpected_managed_payments")
+						}
+
+						if params.AllowedPaymentMethodTypes != nil {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
 						}
 
 						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
@@ -4848,6 +4860,10 @@ func TestService_createStripeSession(t *testing.T) {
 							return nil, model.Error("unexpected_managed_payments")
 						}
 
+						if len(params.AllowedPaymentMethodTypes) != 1 || *params.AllowedPaymentMethodTypes[0] != "card" {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
+						}
+
 						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
 					},
 				},
@@ -4868,6 +4884,10 @@ func TestService_createStripeSession(t *testing.T) {
 					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
 						if params.ManagedPayments != nil {
 							return nil, model.Error("unexpected_managed_payments")
+						}
+
+						if len(params.AllowedPaymentMethodTypes) != 1 || *params.AllowedPaymentMethodTypes[0] != "card" {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
 						}
 
 						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
@@ -5109,6 +5129,10 @@ func TestService_recreateStripeSession(t *testing.T) {
 							return nil, model.Error("unexpected_managed_payments")
 						}
 
+						if len(params.AllowedPaymentMethodTypes) != 1 || *params.AllowedPaymentMethodTypes[0] != "card" {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
+						}
+
 						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
 					},
 				},
@@ -5156,6 +5180,10 @@ func TestService_recreateStripeSession(t *testing.T) {
 					FnCreateSession: func(ctx context.Context, params *stripe.CheckoutSessionParams) (*stripe.CheckoutSession, error) {
 						if params.ManagedPayments == nil || !*params.ManagedPayments.Enabled {
 							return nil, model.Error("unexpected_managed_payments")
+						}
+
+						if params.AllowedPaymentMethodTypes != nil {
+							return nil, model.Error("unexpected_allowed_payment_method_types")
 						}
 
 						return &stripe.CheckoutSession{ID: "cs_test_id"}, nil
