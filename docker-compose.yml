@@ -210,7 +210,7 @@ services:
 
   postgres:
     container_name: grant-postgres
-    image: postgres:14
+    image: postgres:18.6
     ports:
       - "3401:5432"
     environment:
@@ -222,7 +222,7 @@ services:
       - grant
     command: ["postgres", "-c", "log_statement=all"]
     volumes:
-      - pg_data:/var/lib/postgresql/data
+      - pg_data:/var/lib/postgresql
       - ./create_dbs.sh:/docker-entrypoint-initdb.d/00_create_dbs.sh
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U grants -d grants"]
