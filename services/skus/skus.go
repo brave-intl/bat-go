@@ -350,13 +350,13 @@ func newOrderItemReqNewMobileSet(env string) map[string]model.OrderItemRequestNe
 		vpnm.Location = "vpn.brave.com"
 		vpnm.StripeMetadata = &model.ItemStripeMetadata{
 			ProductID: "prod_Lhv8qsPsn6WHrx",
-			ItemID:    "price_1L0VHmBSm1mtrN9nT5DPmUZb",
+			ItemID:    "price_1UsiQMBSm1mtrN9nZ4wpB9Fk",
 		}
 
 		vpna.Location = "vpn.brave.com"
 		vpna.StripeMetadata = &model.ItemStripeMetadata{
 			ProductID: "prod_Lhv8qsPsn6WHrx",
-			ItemID:    "price_1L7lgCBSm1mtrN9nDlAz8WT2",
+			ItemID:    "price_1UsiS3BSm1mtrN9noCA9yP6l",
 		}
 
 		originpl.Location = "origin.brave.com"
@@ -381,13 +381,13 @@ func newOrderItemReqNewMobileSet(env string) map[string]model.OrderItemRequestNe
 		vpnm.Location = "vpn.bravesoftware.com"
 		vpnm.StripeMetadata = &model.ItemStripeMetadata{
 			ProductID: "prod_Lhv4OM1aAPxflY",
-			ItemID:    "price_1L0VEhBSm1mtrN9nGB4kZkfh",
+			ItemID:    "price_1UsiNkBSm1mtrN9nn9j4lmZ3",
 		}
 
 		vpna.Location = "vpn.bravesoftware.com"
 		vpna.StripeMetadata = &model.ItemStripeMetadata{
 			ProductID: "prod_Lhv4OM1aAPxflY",
-			ItemID:    "price_1L8O6dBSm1mtrN9nOYyDqe0F",
+			ItemID:    "price_1UsiOQBSm1mtrN9nDHcTJffK",
 		}
 
 		originpl.Location = "origin.bravesoftware.com"
