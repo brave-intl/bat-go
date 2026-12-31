@@ -878,7 +878,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P100Y"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_TZAuP2GKA3laWY",
-						ItemID:    "price_1TGxS9BSm1mtrN9naVeS1AXT",
+						ItemID:    "price_1Usib9BSm1mtrN9nmpXodDLm",
 					},
 				},
 			},
@@ -979,7 +979,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P100Y"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_TZArNEn4pFPvs7",
-						ItemID:    "price_1TGxPkBSm1mtrN9n8jxLTz68",
+						ItemID:    "price_1UsiXrBSm1mtrN9nf76vl4g7",
 					},
 				},
 			},
