@@ -608,7 +608,7 @@ func TestNewCreateOrderReqNewMobile(t *testing.T) {
 						CredentialValidDurationEach: ptrTo("P1D"),
 						StripeMetadata: &model.ItemStripeMetadata{
 							ProductID: "prod_OKRYJ77wYOk771",
-							ItemID:    "price_1PpSAWBSm1mtrN9nF66jM7fk",
+							ItemID:    "price_1UsiFkBSm1mtrN9nJwoyPkDh",
 						},
 					},
 				},
@@ -645,7 +645,7 @@ func TestNewCreateOrderReqNewMobile(t *testing.T) {
 						CredentialValidDurationEach: ptrTo("P1D"),
 						StripeMetadata: &model.ItemStripeMetadata{
 							ProductID: "prod_O9uKDYsRPXNgfB",
-							ItemID:    "price_1OoS8YBSm1mtrN9nB5gKoYwh",
+							ItemID:    "price_1UsiH9BSm1mtrN9ncnX7HJkg",
 						},
 					},
 				},
@@ -720,7 +720,7 @@ func TestNewCreateOrderReqNewMobile(t *testing.T) {
 						CredentialValidDurationEach: ptrTo("P1D"),
 						StripeMetadata: &model.ItemStripeMetadata{
 							ProductID: "prod_Lhv4OM1aAPxflY",
-							ItemID:    "price_1L8O6dBSm1mtrN9nOYyDqe0F",
+							ItemID:    "price_1UsiOQBSm1mtrN9nDHcTJffK",
 						},
 					},
 				},
@@ -757,7 +757,7 @@ func TestNewCreateOrderReqNewMobile(t *testing.T) {
 						CredentialValidDurationEach: ptrTo("P1D"),
 						StripeMetadata: &model.ItemStripeMetadata{
 							ProductID: "prod_Lhv8qsPsn6WHrx",
-							ItemID:    "price_1L0VHmBSm1mtrN9nT5DPmUZb",
+							ItemID:    "price_1UsiQMBSm1mtrN9nZ4wpB9Fk",
 						},
 					},
 				},
@@ -802,7 +802,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P1D"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_O9uKDYsRPXNgfB",
-						ItemID:    "price_1OoS8YBSm1mtrN9nB5gKoYwh",
+						ItemID:    "price_1UsiH9BSm1mtrN9ncnX7HJkg",
 					},
 				},
 
@@ -821,7 +821,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P1D"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_O9uKDYsRPXNgfB",
-						ItemID:    "price_1PqvBPBSm1mtrN9nYgXdiP2h",
+						ItemID:    "price_1UsiI2BSm1mtrN9nNqDc3X46",
 					},
 				},
 
@@ -840,7 +840,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P1D"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_Lhv8qsPsn6WHrx",
-						ItemID:    "price_1L0VHmBSm1mtrN9nT5DPmUZb",
+						ItemID:    "price_1UsiQMBSm1mtrN9nZ4wpB9Fk",
 					},
 				},
 
@@ -859,7 +859,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P1D"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_Lhv8qsPsn6WHrx",
-						ItemID:    "price_1L7lgCBSm1mtrN9nDlAz8WT2",
+						ItemID:    "price_1UsiS3BSm1mtrN9noCA9yP6l",
 					},
 				},
 
@@ -878,7 +878,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P100Y"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_TZAuP2GKA3laWY",
-						ItemID:    "price_1TGxS9BSm1mtrN9naVeS1AXT",
+						ItemID:    "price_1Usib9BSm1mtrN9nmpXodDLm",
 					},
 				},
 			},
@@ -903,7 +903,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P1D"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_OKRYJ77wYOk771",
-						ItemID:    "price_1OuRuUBSm1mtrN9nWFtJYSML",
+						ItemID:    "price_1UsiEaBSm1mtrN9n4E0fZXWY",
 					},
 				},
 
@@ -922,7 +922,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P1D"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_OKRYJ77wYOk771",
-						ItemID:    "price_1PpSAWBSm1mtrN9nF66jM7fk",
+						ItemID:    "price_1UsiFkBSm1mtrN9nJwoyPkDh",
 					},
 				},
 
@@ -941,7 +941,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P1D"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_Lhv4OM1aAPxflY",
-						ItemID:    "price_1L0VEhBSm1mtrN9nGB4kZkfh",
+						ItemID:    "price_1UsiNkBSm1mtrN9nn9j4lmZ3",
 					},
 				},
 
@@ -960,7 +960,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P1D"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_Lhv4OM1aAPxflY",
-						ItemID:    "price_1L8O6dBSm1mtrN9nOYyDqe0F",
+						ItemID:    "price_1UsiOQBSm1mtrN9nDHcTJffK",
 					},
 				},
 
@@ -979,7 +979,7 @@ func TestNewOrderItemReqNewMobileSet(t *testing.T) {
 					CredentialValidDurationEach: ptrTo("P100Y"),
 					StripeMetadata: &model.ItemStripeMetadata{
 						ProductID: "prod_TZArNEn4pFPvs7",
-						ItemID:    "price_1TGxPkBSm1mtrN9n8jxLTz68",
+						ItemID:    "price_1UsiXrBSm1mtrN9nf76vl4g7",
 					},
 				},
 			},
