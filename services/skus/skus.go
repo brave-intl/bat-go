@@ -338,13 +338,13 @@ func newOrderItemReqNewMobileSet(env string) map[string]model.OrderItemRequestNe
 		leom.Location = "leo.brave.com"
 		leom.StripeMetadata = &model.ItemStripeMetadata{
 			ProductID: "prod_O9uKDYsRPXNgfB",
-			ItemID:    "price_1OoS8YBSm1mtrN9nB5gKoYwh",
+			ItemID:    "price_1UsiH9BSm1mtrN9ncnX7HJkg",
 		}
 
 		leoa.Location = "leo.brave.com"
 		leoa.StripeMetadata = &model.ItemStripeMetadata{
 			ProductID: "prod_O9uKDYsRPXNgfB",
-			ItemID:    "price_1PqvBPBSm1mtrN9nYgXdiP2h",
+			ItemID:    "price_1UsiI2BSm1mtrN9nNqDc3X46",
 		}
 
 		vpnm.Location = "vpn.brave.com"
@@ -369,13 +369,13 @@ func newOrderItemReqNewMobileSet(env string) map[string]model.OrderItemRequestNe
 		leom.Location = "leo.bravesoftware.com"
 		leom.StripeMetadata = &model.ItemStripeMetadata{
 			ProductID: "prod_OKRYJ77wYOk771",
-			ItemID:    "price_1OuRuUBSm1mtrN9nWFtJYSML",
+			ItemID:    "price_1UsiEaBSm1mtrN9n4E0fZXWY",
 		}
 
 		leoa.Location = "leo.bravesoftware.com"
 		leoa.StripeMetadata = &model.ItemStripeMetadata{
 			ProductID: "prod_OKRYJ77wYOk771",
-			ItemID:    "price_1PpSAWBSm1mtrN9nF66jM7fk",
+			ItemID:    "price_1UsiFkBSm1mtrN9nJwoyPkDh",
 		}
 
 		vpnm.Location = "vpn.bravesoftware.com"
