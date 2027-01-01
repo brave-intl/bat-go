@@ -220,7 +220,7 @@ func (pg *Postgres) DeleteKey(id uuid.UUID, delaySeconds int) (*Key, error) {
 
 // GetKeysByMerchant returns a list of active API keys
 func (pg *Postgres) GetKeysByMerchant(merchant string, showExpired bool) (*[]Key, error) {
-	expiredQuery := "AND (expiry IS NULL or expiry > CURRENT_TIMESTAMP)"
+	expiredQuery := " AND (expiry IS NULL or expiry > CURRENT_TIMESTAMP)"
 	if showExpired {
 		expiredQuery = ""
 	}
