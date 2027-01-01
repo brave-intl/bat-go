@@ -62,6 +62,16 @@ const (
 	// The Intermediate Certificates
 	sandboxFingerprint = "kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4="
 	prodFingerprint    = "kIdp6NNEd8wsugYyyIYFsi1ylMCED3hZbSR8ZFsa/A4="
+
+	// Backup pins: the Google Trust Services roots. The pin above is GTS WE1, an ECDSA P-256
+	// intermediate. Chrome stops trusting P-256 CA keys on 2027-03-15 and GTS will revoke its
+	// P-256 intermediates and has paused ECDSA issuance, so Uphold's chain will move to
+	// RSA under GTS Root R1 (or later P-384 under GTS Root R4). Without these the pin stops
+	// matching on that switch.
+	// https://blog.google/security/keeping-https-connections-safe-in-chrome/
+	// https://developers.google.com/public-key-infrastructure/updates/december2026-issuing-ca-defaults
+	gtsRootR1Fingerprint = "hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=" // GTS Root R1, RSA 4096
+	gtsRootR4Fingerprint = "mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=" // GTS Root R4, ECDSA P-384
 )
 
 var (
@@ -124,7 +134,7 @@ func init() {
 		proxy = nil
 	}
 
-	fingerprintDialer := pindialer.MakeContextDialer(upholdCertFingerprint)
+	fingerprintDialer := pindialer.MakeContextDialer(upholdCertFingerprint, gtsRootR1Fingerprint, gtsRootR4Fingerprint)
 
 	// Uphold reports HTTP 401 error when connecting with HTTP2, so disable
 	// HTTP/2 via setting TLSNextProto to an empty map. We do not need to set
